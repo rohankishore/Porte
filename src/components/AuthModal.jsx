@@ -18,7 +18,9 @@ export default function AuthModal({ isOpen, onClose }) {
     setMessage('')
 
     if (!isSupabaseConfigured || !supabase) {
-      setError('Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file to enable login.')
+      setError(
+        'Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your .env file to enable login.'
+      )
       return
     }
 
@@ -59,7 +61,9 @@ export default function AuthModal({ isOpen, onClose }) {
       return
     }
     if (!isSupabaseConfigured || !supabase) {
-      setError('Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file to enable login.')
+      setError(
+        'Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your .env file to enable login.'
+      )
       return
     }
 
