@@ -71,7 +71,7 @@ export default function Hero() {
           {/* Right Venue & Check-in Card */}
           <div className="float-card float-card--gate">
             <div className="gate-stop">
-              <span>Main Gate</span>
+              <span>Dhwani Stage</span>
               <ArrowUpRight size={14} color="#1d8af8" />
             </div>
             <div className="gate-time">
@@ -80,7 +80,7 @@ export default function Hero() {
             </div>
 
             <div className="gate-stop" style={{ marginTop: 4 }}>
-              <span>Stage B</span>
+              <span>Sargam</span>
               <ArrowDownRight size={14} color="#1d8af8" />
             </div>
             <div className="gate-time" style={{ marginBottom: 12 }}>
