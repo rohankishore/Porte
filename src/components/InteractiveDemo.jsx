@@ -71,8 +71,7 @@ export default function InteractiveDemo() {
         <span className="section-eyebrow">Interactive Preview</span>
         <h2 className="section-title">Digital passes &amp; duplicate-proof QR entry</h2>
         <p className="section-desc">
-          Pick an event type below to preview an attendee&apos;s free ticket pass, then simulate a
-          gate scan to see how Porte prevents duplicate entries.
+          Pick an event to preview a free ticket pass, then simulate a gate scan.
         </p>
       </div>
 

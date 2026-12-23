@@ -4,20 +4,17 @@ const PILLARS = [
   {
     icon: Server,
     title: 'Self-Hosting First',
-    description:
-      'Deploy Porte on your own infrastructure for full control over event data, attendee lists, and uptime.',
+    description: 'Host Porte on your own servers with full control over event and attendee data.',
   },
   {
     icon: Lock,
     title: 'Privacy at its Core',
-    description:
-      'No third-party ad trackers or data reselling. Collect only what you need to run your event smoothly.',
+    description: 'No third-party trackers or data reselling. Collect only what your event needs.',
   },
   {
     icon: Code2,
     title: 'Completely Open Source',
-    description:
-      'Inspect, customise, and contribute to the platform openly — built for communities, clubs, and institutions.',
+    description: 'Inspect, customise, and contribute freely. Built for communities and venues.',
   },
 ]
 
@@ -28,8 +25,7 @@ export default function OpenSourceSection() {
         <span className="section-eyebrow">Built for Communities</span>
         <h2 className="section-title">Open-source ticketing without lock-in</h2>
         <p className="section-desc">
-          Designed for independent organisers, student societies, and local venues that want simple,
-          privacy-respecting access management.
+          Simple, privacy-respecting access management for organisers, clubs, and venues.
         </p>
       </div>
 

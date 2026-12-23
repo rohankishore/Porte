@@ -2,54 +2,80 @@ import { CalendarPlus, LayoutDashboard, QrCode, ScanLine, UserPlus } from 'lucid
 
 const STEPS = [
   {
-    num: '01',
+    id: 'create',
     icon: CalendarPlus,
     title: 'Create an Event',
-    description:
-      'Publish concerts, meetups, or campus workshops with venue details, schedules, and registration limits.',
+    description: 'Set venue, schedule, and registration limits in minutes.',
+    hasArrow: true,
   },
   {
-    num: '02',
+    id: 'register',
     icon: UserPlus,
     title: 'Register for Free',
-    description:
-      'Attendees browse published events and register in seconds — no payment friction, built for free events.',
+    description: 'Attendees browse events and claim free passes instantly.',
+    hasArrow: true,
   },
   {
-    num: '03',
+    id: 'ticket',
     icon: QrCode,
     title: 'Receive Your Ticket',
-    description:
-      'Every registrant gets a unique digital admission pass with a scannable QR code ready for the venue.',
+    description: 'Every guest gets a unique QR admission pass.',
+    hasArrow: true,
   },
   {
-    num: '04',
+    id: 'verify',
     icon: ScanLine,
     title: 'Verify Entry',
-    description:
-      'Organisers and authorised volunteers scan QR passes at the door to validate authenticity and prevent duplicates.',
+    description: 'Scan QR codes at the door to block duplicate entries.',
+    hasArrow: false,
   },
   {
-    num: '05',
+    id: 'manage',
     icon: LayoutDashboard,
     title: 'Manage Your Event',
-    description:
-      'Track registrations, live attendance, and gate check-ins from a single centralised dashboard.',
+    description: 'Track registrations and live check-ins in one dashboard.',
+    hasArrow: true,
   },
 ]
 
+function SquigglyArrow() {
+  return (
+    <svg
+      className="squiggly-arrow"
+      viewBox="0 0 36 22"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path
+        d="M2 13C7 6 12 18 18 11C22 6 26 14 32 10"
+        stroke="#60A5FA"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M27 6L33 9.8L29.2 15.2"
+        stroke="#60A5FA"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 function EntryAnimationScene() {
   return (
-    <div className="step-card--scene" aria-label="Animated illustration of an attendee scanning a QR ticket to enter an event">
+    <div
+      className="step-card--scene"
+      aria-label="Animated illustration of an attendee scanning a QR ticket to enter an event"
+    >
       <div className="scene-meta">
         <span className="section-eyebrow" style={{ marginBottom: 4 }}>
           Live Gate Flow
         </span>
         <h3>Scan, verify &amp; step right in</h3>
-        <p>
-          Attendees present their QR pass at the door; Porte verifies it in milliseconds and opens
-          entry.
-        </p>
+        <p>Present a QR pass at the door. Porte verifies it in milliseconds and opens entry.</p>
       </div>
 
       <div className="scene-stage">
@@ -61,14 +87,21 @@ function EntryAnimationScene() {
           role="img"
           aria-label="Character scanning QR ticket at event entrance"
         >
-          {/* Soft floor shadow */}
           <ellipse cx="230" cy="166" rx="195" ry="10" fill="#DBEAFE" />
 
-          {/* Event Archway / Venue Entrance on the right */}
+          {/* Event Archway / Venue Entrance */}
           <g>
-            <rect x="296" y="28" width="128" height="134" rx="18" fill="#FFFFFF" stroke="#BFDBFE" strokeWidth="2" />
+            <rect
+              x="296"
+              y="28"
+              width="128"
+              height="134"
+              rx="18"
+              fill="#FFFFFF"
+              stroke="#BFDBFE"
+              strokeWidth="2"
+            />
             <rect x="310" y="54" width="100" height="108" rx="12" fill="#EFF6FF" />
-            {/* Venue banner */}
             <rect x="322" y="36" width="76" height="14" rx="7" fill="#0972EA" />
             <text
               x="360"
@@ -82,7 +115,6 @@ function EntryAnimationScene() {
             >
               PORTE LIVE
             </text>
-            {/* Music / stage glow inside venue */}
             <circle cx="360" cy="96" r="24" fill="#DBEAFE" opacity="0.7" />
             <path
               d="M353 103V88L368 85V100"
@@ -97,20 +129,15 @@ function EntryAnimationScene() {
 
           {/* Gate Turnstile & QR Scanner Pedestal */}
           <g>
-            {/* Gate barrier arm (rotates open on verify) */}
             <g className="anim-gate-arm">
               <rect x="256" y="108" width="52" height="8" rx="4" fill="#1D8AF8" />
               <rect x="288" y="108" width="12" height="8" rx="2" fill="#93C5FD" />
             </g>
 
-            {/* Scanner Pedestal */}
             <rect x="234" y="88" width="32" height="76" rx="10" fill="#0F172A" />
-            {/* Scanner screen / lens */}
             <rect x="239" y="96" width="22" height="24" rx="5" fill="#1E293B" />
-            {/* Status LED */}
             <circle cx="250" cy="92" r="3" className="anim-led" fill="#1D8AF8" />
 
-            {/* Scanning laser beam */}
             <rect
               x="212"
               y="106"
@@ -149,28 +176,20 @@ function EntryAnimationScene() {
           {/* Attendee Character */}
           <g className="anim-char">
             <g className="anim-bob">
-              {/* Legs */}
               <rect x="116" y="132" width="10" height="30" rx="5" fill="#0F172A" />
               <rect x="131" y="132" width="10" height="30" rx="5" fill="#1E293B" />
-              {/* Shoes */}
               <rect x="115" y="156" width="15" height="7" rx="3.5" fill="#0972EA" />
               <rect x="131" y="156" width="15" height="7" rx="3.5" fill="#0972EA" />
 
-              {/* Torso (hoodie/jacket in Porte sky blue) */}
               <rect x="108" y="84" width="40" height="52" rx="14" fill="#1D8AF8" />
-              {/* Subtle backpack */}
               <rect x="100" y="90" width="12" height="34" rx="6" fill="#0972EA" />
 
-              {/* Head */}
               <circle cx="129" cy="64" r="16" fill="#FDE68A" />
-              {/* Hair */}
               <path
                 d="M113 62C113 52 121 46 130 46C139 46 145 52 145 60C140 56 133 55 125 56C119 57 115 59 113 62Z"
                 fill="#0F172A"
               />
-              {/* Eye */}
               <circle cx="136" cy="64" r="2" fill="#0F172A" />
-              {/* Smile */}
               <path
                 d="M133 70C135 72 138 72 140 70"
                 stroke="#0F172A"
@@ -178,7 +197,6 @@ function EntryAnimationScene() {
                 strokeLinecap="round"
               />
 
-              {/* Arm & Phone holding QR pass */}
               <g className="anim-phone">
                 <path
                   d="M136 96L156 108L170 102"
@@ -187,10 +205,8 @@ function EntryAnimationScene() {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
-                {/* Smartphone */}
                 <rect x="166" y="84" width="24" height="36" rx="5" fill="#0F172A" />
                 <rect x="169" y="88" width="18" height="28" rx="3" fill="#FFFFFF" />
-                {/* Mini QR code on phone screen */}
                 <rect x="172" y="93" width="5" height="5" rx="1" fill="#0F172A" />
                 <rect x="179" y="93" width="5" height="5" rx="1" fill="#0F172A" />
                 <rect x="172" y="100" width="5" height="5" rx="1" fill="#0F172A" />
@@ -213,22 +229,21 @@ export default function WorkflowSection() {
         <span className="section-eyebrow">How Porte Works</span>
         <h2 className="section-title">From event creation to door check-in</h2>
         <p className="section-desc">
-          Streamlined registration and QR access control for organisers, communities, and
-          institutions.
+          Simple registration and QR access control for organisers and communities.
         </p>
       </div>
 
       <div className="steps-grid">
-        {STEPS.map(({ num, icon: Icon, title, description }) => (
-          <article key={num} className="step-card">
+        {STEPS.map(({ id, icon: Icon, title, description, hasArrow }) => (
+          <article key={id} className="step-card">
             <div className="step-top">
               <div className="step-icon" aria-hidden="true">
                 <Icon size={20} />
               </div>
-              <span className="step-num">{num}</span>
             </div>
             <h3>{title}</h3>
             <p>{description}</p>
+            {hasArrow && <SquigglyArrow />}
           </article>
         ))}
 

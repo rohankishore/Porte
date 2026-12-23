@@ -16,11 +16,10 @@ export default function App() {
             <AlertTriangle size={18} />
           </div>
           <div className="notice-text">
-            <h4>Early Development Notice — Free Events Only</h4>
+            <h4>Early Development Notice: Free Events Only</h4>
             <p>
-              Porte is an open-source project currently in active early development (Dec 2026) and
-              has not yet undergone independent security audits. Paid ticketing and payment
-              processing are intentionally disabled — only free events are supported right now.
+              Porte is open-source and in active development (Dec 2026) without independent
+              security audits yet. Paid ticketing is disabled, so only free events are supported.
             </p>
           </div>
         </div>

@@ -1,6 +1,8 @@
 > [!WARNING]
 Early development notice: Porte is an older private project that is now being expanded and made completely open-source. As of 24 December 2026, it has not undergone extensive security testing or independent security audits. Therefore, only free events are currently supported. Paid ticketing and payment processing are intentionally unavailable until the platform has undergone adequate security testing.
 
+![alt text](image.png)
+
 # Porte
 An open-source event ticketing and access management platform. Create events, manage registrations, issue digital tickets, and verify entry with QR codes. Built for organisers, communities, and institutions, with self-hosting and privacy at its core.
 

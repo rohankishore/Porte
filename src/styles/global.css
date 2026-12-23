@@ -686,6 +686,19 @@ button {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  position: relative;
+}
+
+.squiggly-arrow {
+  position: absolute;
+  right: -28px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 24px;
+  z-index: 6;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(255, 255, 255, 0.9));
 }
 
 .step-card:hover {
@@ -994,6 +1007,10 @@ button {
 @media (max-width: 980px) {
   .steps-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .squiggly-arrow {
+    display: none;
   }
 
   .step-card--scene {

@@ -95,8 +95,8 @@ export default function Hero() {
         </div>
 
         <p className="hero-subcopy">
-          Open-source event ticketing and QR access management. Create free events, issue digital
-          passes, and verify entry in seconds.
+          Open-source event ticketing and QR entry. Create free events, issue passes, and verify
+          guests in seconds.
         </p>
 
         <div className="hero-actions">
