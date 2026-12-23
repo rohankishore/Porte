@@ -545,11 +545,136 @@ button {
   color: var(--ink-muted);
 }
 
-/* How it Works 5-step grid */
+/* How it Works 5-step grid + 3-col animation */
 .steps-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
+}
+
+.step-card--scene {
+  grid-column: span 3;
+  background: linear-gradient(135deg, #f6f9fe 0%, #eef5ff 100%);
+  border: 1px solid rgba(9, 114, 234, 0.12);
+  border-radius: 22px;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  overflow: hidden;
+  position: relative;
+}
+
+.scene-meta {
+  max-width: 220px;
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+.scene-meta h3 {
+  margin: 10px 0 6px;
+  font-size: 1.08rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.scene-meta p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.scene-stage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.entry-svg {
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  display: block;
+}
+
+/* Character & QR Gate Animation (5s loop) */
+@keyframes charApproach {
+  0%, 10% { transform: translateX(-22px); }
+  28%, 68% { transform: translateX(0px); }
+  88%, 100% { transform: translateX(46px); opacity: 0; }
+}
+
+@keyframes charBodyBob {
+  0%, 28%, 68%, 88%, 100% { transform: translateY(0px); }
+  14%, 78% { transform: translateY(-3px); }
+}
+
+@keyframes phonePresent {
+  0%, 15% { transform: rotate(-10deg) translate(0, 4px); }
+  30%, 66% { transform: rotate(0deg) translate(8px, -4px); }
+  82%, 100% { transform: rotate(-6deg) translate(0, 2px); }
+}
+
+@keyframes laserSweep {
+  0%, 26% { opacity: 0; transform: translateY(-10px); }
+  32% { opacity: 1; transform: translateY(-10px); }
+  45% { opacity: 1; transform: translateY(10px); }
+  54% { opacity: 1; transform: translateY(-6px); }
+  60%, 100% { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes gateBarLift {
+  0%, 56% { transform: rotate(0deg); }
+  66%, 90% { transform: rotate(-62deg); }
+  98%, 100% { transform: rotate(0deg); }
+}
+
+@keyframes verifiedPop {
+  0%, 54% { opacity: 0; transform: translateY(8px) scale(0.9); }
+  62%, 88% { opacity: 1; transform: translateY(0px) scale(1); }
+  96%, 100% { opacity: 0; transform: translateY(-4px) scale(0.95); }
+}
+
+@keyframes statusLed {
+  0%, 55% { fill: #1d8af8; }
+  60%, 92% { fill: #10b981; }
+  98%, 100% { fill: #1d8af8; }
+}
+
+.anim-char {
+  animation: charApproach 5s ease-in-out infinite;
+}
+
+.anim-bob {
+  animation: charBodyBob 5s ease-in-out infinite;
+}
+
+.anim-phone {
+  transform-origin: 145px 115px;
+  animation: phonePresent 5s ease-in-out infinite;
+}
+
+.anim-laser {
+  animation: laserSweep 5s ease-in-out infinite;
+}
+
+.anim-gate-arm {
+  transform-origin: 256px 112px;
+  animation: gateBarLift 5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.anim-verified {
+  transform-origin: 256px 52px;
+  animation: verifiedPop 5s ease-in-out infinite;
+}
+
+.anim-led {
+  animation: statusLed 5s ease-in-out infinite;
 }
 
 .step-card {
@@ -866,6 +991,22 @@ button {
 }
 
 /* Responsive */
+@media (max-width: 980px) {
+  .steps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .step-card--scene {
+    grid-column: span 2;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .scene-meta {
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 880px) {
   .demo-grid,
   .pillars-grid {
@@ -891,6 +1032,14 @@ button {
 }
 
 @media (max-width: 640px) {
+  .steps-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .step-card--scene {
+    grid-column: span 1;
+  }
+
   .nav-links {
     display: none;
   }
