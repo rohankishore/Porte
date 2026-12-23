@@ -744,12 +744,148 @@ button {
   color: var(--ink-muted);
 }
 
-/* Interactive QR Ticket Demo */
-.demo-grid {
+/* Interactive Illustrated Ticket & Scanner Stage */
+.event-picker--centered {
+  justify-content: center;
+  margin-bottom: 30px;
+}
+
+.demo-stage {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
-  gap: 28px;
-  align-items: stretch;
+  gap: 32px;
+  align-items: center;
+}
+
+.ticket-stub {
+  position: relative;
+  background: #ffffff;
+  border-radius: 28px;
+  border: 1px solid rgba(9, 114, 234, 0.14);
+  box-shadow: 0 24px 54px -18px rgba(9, 114, 234, 0.2);
+  padding: 26px 26px 22px;
+}
+
+.ticket-lanyard {
+  width: 48px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+  margin: -6px auto 18px;
+}
+
+.ticket-stub__top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.ticket-art {
+  width: 120px;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.ticket-perf {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 20px -26px;
+}
+
+.perf-line {
+  width: 100%;
+  border-top: 2px dashed #e2e8f0;
+}
+
+.perf-notch {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid rgba(9, 114, 234, 0.14);
+  position: absolute;
+}
+
+.perf-notch--left {
+  left: -12px;
+}
+
+.perf-notch--right {
+  right: -12px;
+}
+
+.ticket-stub__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ticket-id-pill {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.scanner-showcase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 20px 16px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #f6f9fe 0%, #eef5ff 100%);
+  border: 1px solid rgba(9, 114, 234, 0.12);
+}
+
+.scanner-svg {
+  width: 240px;
+  height: auto;
+}
+
+@keyframes scannerBeamMove {
+  0%, 100% { transform: translateY(-14px); opacity: 0.65; }
+  50% { transform: translateY(14px); opacity: 1; }
+}
+
+.scanner-beam {
+  animation: scannerBeamMove 2.2s ease-in-out infinite;
+}
+
+.scanner-readout {
+  width: 100%;
+  max-width: 360px;
+}
+
+.scanner-caption {
+  margin: 0 0 16px;
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.btn-reset-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 18px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background: #ffffff;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.btn-reset-light:hover {
+  background: #f1f5f9;
+  color: var(--ink);
 }
 
 .demo-panel {
@@ -1202,9 +1338,14 @@ button {
 }
 
 @media (max-width: 880px) {
-  .demo-grid,
+  .demo-stage,
   .pillars-grid {
     grid-template-columns: 1fr;
+  }
+
+  .ticket-stub__top {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .cards-stage {
