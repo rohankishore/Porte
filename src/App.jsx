@@ -1,10 +1,41 @@
+import { useEffect, useState } from 'react'
 import { AlertTriangle, ArrowRight, Star, Ticket } from 'lucide-react'
+import { supabase } from './lib/supabase'
 import Hero from './components/Hero'
 import WorkflowSection from './components/WorkflowSection'
 import InteractiveDemo from './components/InteractiveDemo'
 import OpenSourceSection from './components/OpenSourceSection'
+import HomeFeed from './components/HomeFeed'
 
 export default function App() {
+  const [user, setUser] = useState(null)
+
+  useEffect(() => {
+    if (!supabase) return
+
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null)
+    })
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const handleSignOut = async () => {
+    if (!supabase) return
+    await supabase.auth.signOut()
+    setUser(null)
+  }
+
+  if (user) {
+    return <HomeFeed user={user} onSignOut={handleSignOut} />
+  }
+
   return (
     <>
       <Hero />
