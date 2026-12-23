@@ -71,9 +71,6 @@ function EntryAnimationScene() {
       aria-label="Animated illustration of an attendee scanning a QR ticket to enter an event"
     >
       <div className="scene-meta">
-        <span className="section-eyebrow" style={{ marginBottom: 4 }}>
-          Live Gate Flow
-        </span>
         <h3>Scan, verify &amp; step right in</h3>
         <p>Present a QR pass at the door. Porte verifies it in milliseconds and opens entry.</p>
       </div>
