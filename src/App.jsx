@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, Ticket } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Star, Ticket } from 'lucide-react'
 import Hero from './components/Hero'
 import WorkflowSection from './components/WorkflowSection'
 import InteractiveDemo from './components/InteractiveDemo'
@@ -35,13 +35,24 @@ export default function App() {
           <div className="bottom-cta-card">
             <h2>Ready to host your next free event?</h2>
             <p>
-              Spin up Porte for your concert, meetup, or campus gathering and give every attendee a
-              clean QR pass.
+              Spin up Porte for your concert, meetup, or campus gathering. Like what we&apos;re
+              building? Leave a star on GitHub to support the project.
             </p>
-            <a href="#live-demo" className="hero-cta-primary">
-              <span>Explore the QR Pass Demo</span>
-              <ArrowRight size={16} />
-            </a>
+            <div className="hero-actions">
+              <a href="#live-demo" className="hero-cta-primary">
+                <span>Explore the QR Pass Demo</span>
+                <ArrowRight size={16} />
+              </a>
+              <a
+                href="https://github.com/rohankishore/Porte"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hero-cta-secondary"
+              >
+                <Star size={16} />
+                <span>Star the Repo</span>
+              </a>
+            </div>
           </div>
         </div>
       </main>
@@ -57,6 +68,9 @@ export default function App() {
           <a href="#how-it-works">How it works</a>
           <a href="#live-demo">QR Demo</a>
           <a href="#open-source">Open Source</a>
+          <a href="https://github.com/rohankishore/Porte" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>
         </div>
       </footer>
     </>

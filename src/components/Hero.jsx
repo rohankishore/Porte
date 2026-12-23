@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowUpRight, Plus, QrCode, ScanLine, Sparkles, Ticket } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Plus, QrCode, ScanLine, Sparkles, Star, Ticket } from 'lucide-react'
 import Navbar from './Navbar'
 
 export default function Hero() {
@@ -104,8 +104,14 @@ export default function Hero() {
             <Sparkles size={16} />
             <span>Try Interactive QR Pass</span>
           </a>
-          <a href="#how-it-works" className="hero-cta-secondary">
-            <span>See how it works</span>
+          <a
+            href="https://github.com/rohankishore/Porte"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hero-cta-secondary"
+          >
+            <Star size={16} />
+            <span>Star on GitHub</span>
           </a>
         </div>
       </div>
