@@ -22,7 +22,7 @@ import {
   CATEGORIES,
   CITY_OPTIONS,
   DATE_RAIL,
-  SEED_EVENTS,
+  DEFAULT_COVER_IMAGE,
   generateTicketCode,
 } from '../data/mockEvents'
 import TicketCard from './TicketCard'
@@ -39,21 +39,12 @@ export default function HomeFeed({ user, onSignOut }) {
   const [selectedDay, setSelectedDay] = useState('all')
   const [showSearch, setShowSearch] = useState(false)
   const [onlyStarred, setOnlyStarred] = useState(false)
-  const [starredIds, setStarredIds] = useState(['seed-1'])
+  const [starredIds, setStarredIds] = useState([])
   const [query, setQuery] = useState('')
 
   const [dbEvents, setDbEvents] = useState([])
   const [selectedEvent, setSelectedEvent] = useState(null)
-  const [tickets, setTickets] = useState([
-    {
-      id: 'demo-ticket-1',
-      event_id: 'seed-1',
-      user_id: user?.id || 'local',
-      holder_name: displayName,
-      ticket_code: 'PRT-849210',
-      checked_in: false,
-    },
-  ])
+  const [tickets, setTickets] = useState([])
   const [printingTicketId, setPrintingTicketId] = useState(null)
   const [scannerOpen, setScannerOpen] = useState(false)
 
@@ -126,15 +117,9 @@ export default function HomeFeed({ user, onSignOut }) {
   }, [user?.id])
 
   const allEvents = useMemo(() => {
-    const citySeed = SEED_EVENTS.map((ev) => ({
-      ...ev,
-      city,
-      venue: `${ev.venue}`,
-    }))
-    const matchingDb = dbEvents.filter(
+    return dbEvents.filter(
       (ev) => !ev.city || ev.city.toLowerCase() === city.toLowerCase()
     )
-    return [...matchingDb, ...citySeed]
   }, [city, dbEvents])
 
   const filteredEvents = useMemo(() => {
@@ -175,8 +160,8 @@ export default function HomeFeed({ user, onSignOut }) {
       checked_in: false,
     }
 
-    // Persist to Supabase if it's a DB event (UUID) and user is signed in
-    if (supabase && user?.id && !String(ev.id).startsWith('seed-')) {
+    // Persist to Supabase if user is signed in
+    if (supabase && user?.id) {
       const { data, error } = await supabase
         .from('tickets')
         .insert({
@@ -264,8 +249,11 @@ export default function HomeFeed({ user, onSignOut }) {
     setHostMessage('')
 
     try {
-      let coverUrl = coverPreview || SEED_EVENTS[0].cover_image_url
+      let coverUrl = coverPreview || DEFAULT_COVER_IMAGE
       let galleryUrls = galleryPreviews
+
+      const dayMatch = newDate.match(/\d+/)
+      const dayNum = dayMatch ? dayMatch[0].padStart(2, '0') : '24'
 
       if (supabase && user?.id) {
         if (coverFile) {
@@ -280,9 +268,6 @@ export default function HomeFeed({ user, onSignOut }) {
           const validUrls = uploadedGallery.filter(Boolean)
           if (validUrls.length > 0) galleryUrls = validUrls
         }
-
-        const dayMatch = newDate.match(/\d+/)
-        const dayNum = dayMatch ? dayMatch[0].padStart(2, '0') : '24'
 
         const { data: inserted, error } = await supabase
           .from('events')
@@ -326,6 +311,25 @@ export default function HomeFeed({ user, onSignOut }) {
             ...prev,
           ])
         }
+      } else {
+        setDbEvents((prev) => [
+          {
+            id: `local-ev-${Date.now()}`,
+            title: newTitle.trim(),
+            description:
+              newDescription.trim() || `Free ${newCategory.toLowerCase()} hosted in ${city}.`,
+            category: newCategory,
+            city,
+            venue: newVenue.trim(),
+            event_date: newDate.trim(),
+            event_time: newTime.trim(),
+            day_num: dayNum,
+            day_label: 'Sat',
+            cover_image_url: coverUrl,
+            gallery_urls: galleryUrls,
+          },
+          ...prev,
+        ])
       }
 
       setNewTitle('')
@@ -496,7 +500,16 @@ export default function HomeFeed({ user, onSignOut }) {
                 {filteredEvents.length === 0 ? (
                   <div className="empty-state">
                     <Compass size={26} color="#60a5fa" />
-                    <p>No events match this filter in {city}.</p>
+                    <p style={{ margin: '10px 0 14px' }}>
+                      No events in {city} yet. Be the first to host one.
+                    </p>
+                    <button
+                      type="button"
+                      className="cat-pill is-active"
+                      onClick={() => setActiveTab('host')}
+                    >
+                      Host a Free Event
+                    </button>
                   </div>
                 ) : (
                   filteredEvents.map((ev) => {
@@ -577,7 +590,7 @@ export default function HomeFeed({ user, onSignOut }) {
             ) : (
               <div className="tickets-carousel">
                 {tickets.map((tk) => {
-                  const ev = allEvents.find((e) => e.id === tk.event_id) || SEED_EVENTS[0]
+                  const ev = allEvents.find((e) => e.id === tk.event_id)
                   return (
                     <TicketCard
                       key={tk.id}
@@ -786,7 +799,7 @@ export default function HomeFeed({ user, onSignOut }) {
             </button>
 
             <img
-              src={selectedEvent.cover_image_url || SEED_EVENTS[0].cover_image_url}
+              src={selectedEvent.cover_image_url || DEFAULT_COVER_IMAGE}
               alt={selectedEvent.title}
               className="sheet-cover"
             />
