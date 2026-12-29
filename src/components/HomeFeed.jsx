@@ -46,6 +46,7 @@ export default function HomeFeed({ user, onSignOut }) {
   const [selectedEvent, setSelectedEvent] = useState(null)
   const [tickets, setTickets] = useState([])
   const [printingTicketId, setPrintingTicketId] = useState(null)
+  const [expandedTicketId, setExpandedTicketId] = useState(null)
   const [scannerOpen, setScannerOpen] = useState(false)
 
   // Host Event Form
@@ -180,6 +181,7 @@ export default function HomeFeed({ user, onSignOut }) {
 
     setTickets((prev) => [createdTicket, ...prev])
     setPrintingTicketId(createdTicket.id)
+    setExpandedTicketId(createdTicket.id)
     setSelectedEvent(null)
     setActiveTab('passes')
 
@@ -588,22 +590,77 @@ export default function HomeFeed({ user, onSignOut }) {
                 <p>No tickets yet. Book a free event in {city} to print your pass.</p>
               </div>
             ) : (
-              <div className="tickets-carousel">
+              <div className="squircle-ticket-grid">
                 {tickets.map((tk) => {
                   const ev = allEvents.find((e) => e.id === tk.event_id)
                   return (
-                    <TicketCard
+                    <button
                       key={tk.id}
-                      ticket={tk}
-                      event={ev}
-                      holderName={displayName}
-                      isPrinting={printingTicketId === tk.id}
-                      onSimulateTear={handleSimulateTear}
-                    />
+                      type="button"
+                      className="ticket-squircle"
+                      onClick={() => setExpandedTicketId(tk.id)}
+                    >
+                      <img
+                        src={ev?.cover_image_url || DEFAULT_COVER_IMAGE}
+                        alt={ev?.title || 'Event pass'}
+                        className="ticket-squircle__img"
+                      />
+                      <div className="ticket-squircle__scrim" />
+                      <div className="ticket-squircle__top">
+                        <span
+                          className={`squircle-status ${tk.checked_in ? 'is-torn' : ''}`}
+                        >
+                          {tk.checked_in ? 'Checked In' : 'Active'}
+                        </span>
+                        <QrCode size={16} color="#ffffff" />
+                      </div>
+                      <div className="ticket-squircle__bottom">
+                        <strong>{ev?.title || 'Porte Pass'}</strong>
+                        <span>{tk.ticket_code}</span>
+                      </div>
+                    </button>
                   )
                 })}
               </div>
             )}
+
+            {/* Full-screen Expanded Ticket Modal */}
+            {expandedTicketId && (() => {
+              const activeTicket = tickets.find((t) => t.id === expandedTicketId)
+              if (!activeTicket) return null
+              const ev = allEvents.find((e) => e.id === activeTicket.event_id)
+              return (
+                <div
+                  className="ticket-fullscreen-backdrop"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Full screen ticket"
+                >
+                  <div className="ticket-fullscreen-bar">
+                    <button
+                      type="button"
+                      className="icon-circle-btn"
+                      onClick={() => setExpandedTicketId(null)}
+                      aria-label="Close full screen ticket"
+                    >
+                      <X size={18} />
+                    </button>
+                    <span>Your Pass</span>
+                    <div style={{ width: 38 }} />
+                  </div>
+
+                  <div className="ticket-fullscreen-body">
+                    <TicketCard
+                      ticket={activeTicket}
+                      event={ev}
+                      holderName={displayName}
+                      isPrinting={printingTicketId === activeTicket.id}
+                      onSimulateTear={handleSimulateTear}
+                    />
+                  </div>
+                </div>
+              )
+            })()}
           </div>
         )}
 

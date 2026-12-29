@@ -1,4 +1,5 @@
-import { CheckCircle2, MoreVertical, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { CheckCircle2, Maximize2, MoreVertical, Sparkles, X } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { DEFAULT_COVER_IMAGE } from '../data/mockEvents'
 
@@ -9,7 +10,12 @@ export default function TicketCard({
   isPrinting = false,
   onSimulateTear,
 }) {
+  const [qrExpanded, setQrExpanded] = useState(false)
   const isTorn = Boolean(ticket.checked_in)
+  const qrPayload = JSON.stringify({
+    code: ticket.ticket_code,
+    eventId: ticket.event_id,
+  })
 
   return (
     <div className={`ticket-printer-wrap ${isPrinting ? 'is-printing' : ''}`}>
@@ -108,20 +114,26 @@ export default function TicketCard({
 
           {/* QR Stub — tears off live in realtime when host scans */}
           <div className={`ref-ticket__stub print-ticket__stub ${isTorn ? 'is-torn' : ''}`}>
-            <div className="ref-ticket__qr-wrap">
+            <button
+              type="button"
+              className="ref-ticket__qr-wrap ref-ticket__qr-btn"
+              onClick={() => setQrExpanded(true)}
+              aria-label="Expand QR code"
+              title="Tap to enlarge QR code"
+            >
               <QRCodeSVG
-                value={JSON.stringify({
-                  code: ticket.ticket_code,
-                  eventId: ticket.event_id,
-                })}
+                value={qrPayload}
                 size={84}
                 bgColor="#ffffff"
                 fgColor="#0f172a"
                 level="M"
               />
-            </div>
+              <span className="qr-zoom-badge" aria-hidden="true">
+                <Maximize2 size={10} />
+              </span>
+            </button>
             <div className="ref-ticket__stub-info">
-              <span className="ref-label">Scan at Gate</span>
+              <span className="ref-label">Scan at Gate · Tap QR to enlarge</span>
               <strong>{ticket.ticket_code}</strong>
               <p>Present this QR code to the host at entry.</p>
             </div>
@@ -140,6 +152,41 @@ export default function TicketCard({
           <div className="print-ticket__diamonds" aria-hidden="true" />
         </article>
       </div>
+
+      {qrExpanded && (
+        <div
+          className="qr-lightbox-backdrop"
+          onClick={() => setQrExpanded(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Expanded QR code"
+        >
+          <div className="qr-lightbox-card" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="auth-close"
+              onClick={() => setQrExpanded(false)}
+              aria-label="Close expanded QR"
+            >
+              <X size={18} />
+            </button>
+            <span className="section-eyebrow" style={{ marginBottom: 10 }}>
+              Gate Pass QR
+            </span>
+            <div className="qr-lightbox-box">
+              <QRCodeSVG
+                value={qrPayload}
+                size={230}
+                bgColor="#ffffff"
+                fgColor="#0f172a"
+                level="H"
+              />
+            </div>
+            <strong className="qr-lightbox-code">{ticket.ticket_code}</strong>
+            <p className="qr-lightbox-sub">{event?.title || 'Porte Event'}</p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
