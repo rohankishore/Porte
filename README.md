@@ -25,3 +25,47 @@ Event organisers and authorised volunteers can scan attendees' QR codes to verif
 Organisers get an overview of registrations and attendance, allowing them to manage attendees and monitor event check-ins from a centralised dashboard.
 
 # Technicals
+Built with React, Vite, Lucide icons, `qrcode.react`, and Supabase (Auth, Postgres, Realtime, and Storage).
+
+## Running Locally
+
+### Prerequisites
+- Node.js 18+ and npm
+- A [Supabase](https://supabase.com) project (optional for UI preview, required for auth, database persistence, live QR tear-off, and image uploads)
+
+### 1. Clone and install dependencies
+```bash
+git clone https://github.com/rohankishore/Porte.git
+cd Porte
+npm install
+```
+
+### 2. Configure environment variables
+Copy `.env.example` to `.env` and add your Supabase credentials:
+```bash
+cp .env.example .env
+```
+
+```env
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
+```
+
+### 3. Set up Supabase (Database, Realtime & Storage)
+1. Open your Supabase Dashboard -> **SQL Editor** and run [`supabase/schema.sql`](supabase/schema.sql).
+   - Creates `events` and `tickets` tables with Row Level Security (RLS) policies.
+   - Enables Realtime on `tickets` for live ticket tear-off when a host scans a QR pass.
+   - Creates the public `event-images` storage bucket and upload policies for event cover and gallery images.
+2. In **Authentication -> URL Configuration**, add `http://localhost:5173` to **Redirect URLs**.
+3. *(Optional)* In **Authentication -> Providers -> Email**, turn off **Confirm email** for instant local sign-ups.
+
+### 4. Start the dev server
+```bash
+npm run dev
+```
+Open `http://localhost:5173` in your browser.
+
+### Production build
+```bash
+npm run build
+```
