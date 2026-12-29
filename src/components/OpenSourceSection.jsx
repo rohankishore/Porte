@@ -22,7 +22,6 @@ export default function OpenSourceSection() {
   return (
     <section id="open-source" className="section">
       <div className="section-header">
-        <span className="section-eyebrow">Built for Communities</span>
         <h2 className="section-title">Open-source ticketing without lock-in</h2>
         <p className="section-desc">
           Simple, privacy-respecting access management for organisers, clubs, and venues.

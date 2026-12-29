@@ -178,9 +178,6 @@ export default function HostScannerModal({ isOpen, onClose, localTickets, onLoca
           <X size={18} />
         </button>
 
-        <span className="section-eyebrow" style={{ marginBottom: 8 }}>
-          Host Gate Scanner
-        </span>
         <h3 style={{ margin: '0 0 6px', fontSize: '1.28rem' }}>Scan Attendee QR Pass</h3>
         <p style={{ margin: '0 0 14px', fontSize: '0.86rem', color: '#64748b' }}>
           Scanning marks the pass as checked in and tears off their ticket live in real time.

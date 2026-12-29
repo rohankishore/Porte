@@ -185,9 +185,6 @@ export default function AuthModal({ isOpen, onClose }) {
         </button>
 
         <div className="auth-header">
-          <span className="section-eyebrow" style={{ marginBottom: 8 }}>
-            {mode === 'signin' ? 'Porte Account' : `Step ${step} of 3`}
-          </span>
           <h3 id="auth-modal-title">
             {mode === 'signin'
               ? 'Log in to Porte'
