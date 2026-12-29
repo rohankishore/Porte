@@ -619,7 +619,6 @@ export default function HomeFeed({ user, onSignOut }) {
                   <div className="upload-placeholder">
                     <ImagePlus size={22} color="#0972ea" />
                     <span>Add Cover Image</span>
-                    <small>Uploaded to Supabase `event-images` bucket</small>
                   </div>
                 )}
               </label>
