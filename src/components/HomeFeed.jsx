@@ -36,6 +36,7 @@ export default function HomeFeed({ user, onSignOut }) {
   const displayName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Guest'
 
   const [activeTab, setActiveTab] = useState('explore')
+  const [dockGliding, setDockGliding] = useState(false)
   const [city, setCity] = useState(initialCity)
   const [citySheetOpen, setCitySheetOpen] = useState(false)
   const [category, setCategory] = useState('All')
@@ -369,12 +370,23 @@ export default function HomeFeed({ user, onSignOut }) {
     }
   }
 
+  const handleTabChange = (nextTab) => {
+    if (nextTab === activeTab) return
+    setDockGliding(true)
+    setActiveTab(nextTab)
+    setTimeout(() => setDockGliding(false), 360)
+  }
+
   const navItems = [
     { id: 'explore', label: 'Explore', icon: Compass },
     { id: 'passes', label: 'Tickets', icon: Ticket, badge: tickets.length },
     { id: 'host', label: 'Host', icon: PlusCircle },
     { id: 'profile', label: 'Profile', icon: User },
   ]
+  const activeTabIndex = Math.max(
+    0,
+    navItems.findIndex((item) => item.id === activeTab)
+  )
 
   return (
     <div className="app-shell">
@@ -403,7 +415,7 @@ export default function HomeFeed({ user, onSignOut }) {
               key={id}
               type="button"
               className={`sidebar-item ${activeTab === id ? 'is-active' : ''}`}
-              onClick={() => setActiveTab(id)}
+              onClick={() => handleTabChange(id)}
             >
               <Icon size={18} />
               <span>{label}</span>
@@ -863,14 +875,21 @@ export default function HomeFeed({ user, onSignOut }) {
         )}
       </main>
 
-      {/* Mobile iOS 26 Liquid Glass Bottom Dock */}
+      {/* Mobile iOS 26 Liquid Glass Bottom Dock with Lifting & Settling Pill */}
       <nav className="ios26-dock" aria-label="Mobile navigation">
+        <span
+          className={`ios26-dock__pill ${dockGliding ? 'is-gliding' : ''}`}
+          style={{
+            transform: `translateX(${activeTabIndex * 100}%)`,
+          }}
+          aria-hidden="true"
+        />
         {navItems.map(({ id, label, icon: Icon, badge }) => (
           <button
             key={id}
             type="button"
             className={`ios26-dock__item ${activeTab === id ? 'is-active' : ''}`}
-            onClick={() => setActiveTab(id)}
+            onClick={() => handleTabChange(id)}
           >
             <span className="ios26-dock__icon">
               <Icon size={20} />
