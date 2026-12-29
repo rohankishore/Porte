@@ -170,9 +170,6 @@ export default function TicketCard({
             >
               <X size={18} />
             </button>
-            <span className="section-eyebrow" style={{ marginBottom: 10 }}>
-              Gate Pass QR
-            </span>
             <div className="qr-lightbox-box">
               <QRCodeSVG
                 value={qrPayload}
