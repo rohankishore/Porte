@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Loader2, LogIn, Mail, MapPin, ShieldCheck, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Loader2, LogIn, Mail, ShieldCheck, X } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
-
-const QUICK_CITIES = ['Trivandrum', 'Bengaluru', 'Mumbai', 'Delhi', 'London', 'New York']
+import CitySearchSelect from './CitySearchSelect'
 
 function isAtLeast18(dobString) {
   if (!dobString) return false
@@ -311,36 +310,19 @@ export default function AuthModal({ isOpen, onClose }) {
 
             {step === 2 && (
               <form onSubmit={handleStep2Next} className="auth-form">
-                <label className="auth-field">
-                  <span>City</span>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Bengaluru"
+                <div className="auth-field">
+                  <span>Select your city (India)</span>
+                  <CitySearchSelect
                     value={city}
-                    onChange={(e) => setCity(e.target.value)}
+                    onSelect={(selected) => setCity(selected)}
                   />
-                </label>
-
-                <div className="city-chips">
-                  {QUICK_CITIES.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      className={`city-chip ${city.toLowerCase() === c.toLowerCase() ? 'is-selected' : ''}`}
-                      onClick={() => setCity(c)}
-                    >
-                      <MapPin size={12} />
-                      <span>{c}</span>
-                    </button>
-                  ))}
                 </div>
 
                 <label className="auth-field">
                   <span>Neighborhood / Area (optional)</span>
                   <input
                     type="text"
-                    placeholder="e.g. Indiranagar, SoHo"
+                    placeholder="e.g. Kowdiar, Indiranagar, Bandra"
                     value={neighborhood}
                     onChange={(e) => setNeighborhood(e.target.value)}
                   />

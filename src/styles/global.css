@@ -2774,6 +2774,78 @@ button {
   margin-top: 14px;
 }
 
+/* Searchable Indian City Dropdown */
+.city-dropdown {
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 18px;
+  background: #f8fafc;
+  overflow: hidden;
+}
+
+.city-dropdown__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.city-dropdown__search input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-size: 0.88rem;
+  font-family: inherit;
+  background: transparent;
+}
+
+.city-dropdown__list {
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.city-dropdown__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-align: left;
+  transition: background 0.14s ease;
+}
+
+.city-dropdown__item:hover {
+  background: #eff6ff;
+}
+
+.city-dropdown__item.is-selected {
+  background: #0972ea;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.city-dropdown__left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.city-dropdown__custom {
+  color: var(--sky-deep);
+  font-weight: 600;
+}
+
 /* Expandable QR Button & Lightbox */
 .ref-ticket__qr-btn {
   position: relative;

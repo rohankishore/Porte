@@ -22,7 +22,6 @@ import {
 import { supabase } from '../lib/supabase'
 import {
   CATEGORIES,
-  CITY_OPTIONS,
   DATE_RAIL,
   DEFAULT_COVER_IMAGE,
   generateTicketCode,
@@ -30,6 +29,7 @@ import {
 } from '../data/mockEvents'
 import TicketCard from './TicketCard'
 import HostScannerModal from './HostScannerModal'
+import CitySearchSelect from './CitySearchSelect'
 
 export default function HomeFeed({ user, onSignOut }) {
   const initialCity = user?.user_metadata?.city || 'Bengaluru'
@@ -1004,25 +1004,16 @@ export default function HomeFeed({ user, onSignOut }) {
               <X size={18} />
             </button>
             <h3 style={{ margin: '0 0 6px', fontSize: '1.25rem' }}>Switch City</h3>
-            <p style={{ margin: '0 0 16px', fontSize: '0.88rem', color: '#64748b' }}>
-              Browse free events happening near you.
+            <p style={{ margin: '0 0 14px', fontSize: '0.88rem', color: '#64748b' }}>
+              Search and select any city in India.
             </p>
-            <div className="city-chips">
-              {CITY_OPTIONS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={`city-chip ${city === c ? 'is-selected' : ''}`}
-                  onClick={() => {
-                    setCity(c)
-                    setCitySheetOpen(false)
-                  }}
-                >
-                  <MapPin size={13} />
-                  <span>{c}</span>
-                </button>
-              ))}
-            </div>
+            <CitySearchSelect
+              value={city}
+              onSelect={(selected) => {
+                setCity(selected)
+                setCitySheetOpen(false)
+              }}
+            />
           </div>
         </div>
       )}
