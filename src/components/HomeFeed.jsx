@@ -1,59 +1,32 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
+  ArrowLeft,
   Calendar,
-  CheckCircle2,
+  ChevronDown,
   Compass,
+  ImagePlus,
   LogOut,
   MapPin,
   PlusCircle,
   QrCode,
+  ScanLine,
   Search,
+  Star,
   Ticket,
+  Upload,
   User,
   X,
 } from 'lucide-react'
-
-const BASE_EVENTS = [
-  {
-    id: 'ev-1',
-    title: 'Midnight Echoes Live',
-    category: 'Concert',
-    date: 'Sat, 27 Dec · 7:30 PM',
-    venue: 'Riverside Amphitheatre',
-    spotsLeft: 42,
-    description: 'An open-air indie and electronic night with three local acts. Free entry with QR pass.',
-  },
-  {
-    id: 'ev-2',
-    title: 'Open Source Builders Night',
-    category: 'Meetup',
-    date: 'Thu, 8 Jan · 6:00 PM',
-    venue: 'Civic Innovation Hub',
-    spotsLeft: 18,
-    description: 'Lightning demos, pizza, and casual networking for developers and designers.',
-  },
-  {
-    id: 'ev-3',
-    title: 'Analog Synth & Sound Lab',
-    category: 'Workshop',
-    date: 'Sun, 11 Jan · 2:00 PM',
-    venue: 'Studio 4B, Arts District',
-    spotsLeft: 7,
-    description: 'Hands-on modular synth session. Beginners welcome, gear provided.',
-  },
-  {
-    id: 'ev-4',
-    title: 'Winter Design & Music Fest',
-    category: 'Festival',
-    date: 'Fri, 16 Jan · 4:00 PM',
-    venue: 'North Quad Grounds',
-    spotsLeft: 85,
-    description: 'Student zines, live acoustic sets, and street food stalls all evening.',
-  },
-]
-
-const CATEGORIES = ['All', 'Concert', 'Meetup', 'Workshop', 'Festival']
-const CITY_OPTIONS = ['Bengaluru', 'Mumbai', 'Delhi', 'London', 'New York', 'San Francisco']
+import { supabase } from '../lib/supabase'
+import {
+  CATEGORIES,
+  CITY_OPTIONS,
+  DATE_RAIL,
+  SEED_EVENTS,
+  generateTicketCode,
+} from '../data/mockEvents'
+import TicketCard from './TicketCard'
+import HostScannerModal from './HostScannerModal'
 
 export default function HomeFeed({ user, onSignOut }) {
   const initialCity = user?.user_metadata?.city || 'Bengaluru'
@@ -63,77 +36,318 @@ export default function HomeFeed({ user, onSignOut }) {
   const [city, setCity] = useState(initialCity)
   const [citySheetOpen, setCitySheetOpen] = useState(false)
   const [category, setCategory] = useState('All')
+  const [selectedDay, setSelectedDay] = useState('all')
+  const [showSearch, setShowSearch] = useState(false)
+  const [onlyStarred, setOnlyStarred] = useState(false)
+  const [starredIds, setStarredIds] = useState(['seed-1'])
   const [query, setQuery] = useState('')
-  const [selectedEvent, setSelectedEvent] = useState(null)
-  const [claimedIds, setClaimedIds] = useState(['ev-1'])
-  const [customEvents, setCustomEvents] = useState([])
 
-  // Host event form state
+  const [dbEvents, setDbEvents] = useState([])
+  const [selectedEvent, setSelectedEvent] = useState(null)
+  const [tickets, setTickets] = useState([
+    {
+      id: 'demo-ticket-1',
+      event_id: 'seed-1',
+      user_id: user?.id || 'local',
+      holder_name: displayName,
+      ticket_code: 'PRT-849210',
+      checked_in: false,
+    },
+  ])
+  const [printingTicketId, setPrintingTicketId] = useState(null)
+  const [scannerOpen, setScannerOpen] = useState(false)
+
+  // Host Event Form
   const [newTitle, setNewTitle] = useState('')
   const [newVenue, setNewVenue] = useState('')
-  const [newDate, setNewDate] = useState('')
-  const [newCategory, setNewCategory] = useState('Concert')
-  const [hostSuccess, setHostSuccess] = useState(false)
+  const [newDate, setNewDate] = useState('24 Jan, 2027')
+  const [newTime, setNewTime] = useState('7:30 PM')
+  const [newCategory, setNewCategory] = useState('Concerts')
+  const [newDescription, setNewDescription] = useState('')
+  const [coverFile, setCoverFile] = useState(null)
+  const [coverPreview, setCoverPreview] = useState('')
+  const [galleryFiles, setGalleryFiles] = useState([])
+  const [galleryPreviews, setGalleryPreviews] = useState([])
+  const [hostBusy, setHostBusy] = useState(false)
+  const [hostMessage, setHostMessage] = useState('')
+
+  // Fetch events & user tickets from Supabase + subscribe to Realtime ticket updates
+  useEffect(() => {
+    if (!supabase || !user?.id) return
+
+    let active = true
+
+    async function loadData() {
+      const { data: evData } = await supabase
+        .from('events')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (active && evData) {
+        setDbEvents(evData)
+      }
+
+      const { data: tkData } = await supabase
+        .from('tickets')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+
+      if (active && tkData && tkData.length > 0) {
+        setTickets(tkData)
+      }
+    }
+
+    loadData()
+
+    const channel = supabase
+      .channel(`tickets-live-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'tickets',
+          filter: `user_id=eq.${user.id}`,
+        },
+        (payload) => {
+          const updated = payload.new
+          setTickets((prev) =>
+            prev.map((t) => (t.id === updated.id ? { ...t, ...updated } : t))
+          )
+        }
+      )
+      .subscribe()
+
+    return () => {
+      active = false
+      supabase.removeChannel(channel)
+    }
+  }, [user?.id])
 
   const allEvents = useMemo(() => {
-    const cityEvents = BASE_EVENTS.map((ev) => ({
+    const citySeed = SEED_EVENTS.map((ev) => ({
       ...ev,
       city,
-      venue: `${ev.venue} · ${city}`,
+      venue: `${ev.venue}`,
     }))
-    return [...customEvents, ...cityEvents]
-  }, [city, customEvents])
+    const matchingDb = dbEvents.filter(
+      (ev) => !ev.city || ev.city.toLowerCase() === city.toLowerCase()
+    )
+    return [...matchingDb, ...citySeed]
+  }, [city, dbEvents])
 
   const filteredEvents = useMemo(() => {
     return allEvents.filter((ev) => {
       const matchesCat = category === 'All' || ev.category === category
+      const matchesDay = selectedDay === 'all' || ev.day_num === selectedDay
+      const matchesStar = !onlyStarred || starredIds.includes(ev.id)
       const matchesQuery =
         !query.trim() ||
         ev.title.toLowerCase().includes(query.toLowerCase()) ||
         ev.venue.toLowerCase().includes(query.toLowerCase())
-      return matchesCat && matchesQuery
+      return matchesCat && matchesDay && matchesStar && matchesQuery
     })
-  }, [allEvents, category, query])
+  }, [allEvents, category, selectedDay, onlyStarred, starredIds, query])
 
-  const myPasses = useMemo(() => {
-    return allEvents.filter((ev) => claimedIds.includes(ev.id))
-  }, [allEvents, claimedIds])
-
-  const handleClaimPass = (eventId) => {
-    if (!claimedIds.includes(eventId)) {
-      setClaimedIds((prev) => [...prev, eventId])
-    }
+  const toggleStar = (e, eventId) => {
+    e.stopPropagation()
+    setStarredIds((prev) =>
+      prev.includes(eventId) ? prev.filter((id) => id !== eventId) : [...prev, eventId]
+    )
   }
 
-  const handleCreateEvent = (e) => {
-    e.preventDefault()
-    if (!newTitle.trim() || !newVenue.trim() || !newDate.trim()) return
-
-    const created = {
-      id: `custom-${Date.now()}`,
-      title: newTitle.trim(),
-      category: newCategory,
-      date: newDate.trim(),
-      venue: `${newVenue.trim()} · ${city}`,
-      city,
-      spotsLeft: 100,
-      description: `Community-hosted free ${newCategory.toLowerCase()} in ${city}.`,
+  const handleBookTicket = async (ev) => {
+    const existing = tickets.find((t) => t.event_id === ev.id)
+    if (existing) {
+      setSelectedEvent(null)
+      setActiveTab('passes')
+      return
     }
 
-    setCustomEvents((prev) => [created, ...prev])
-    setNewTitle('')
-    setNewVenue('')
-    setNewDate('')
-    setHostSuccess(true)
+    const ticketCode = generateTicketCode()
+    let createdTicket = {
+      id: `local-${Date.now()}`,
+      event_id: ev.id,
+      user_id: user?.id || 'local',
+      holder_name: displayName,
+      ticket_code: ticketCode,
+      checked_in: false,
+    }
+
+    // Persist to Supabase if it's a DB event (UUID) and user is signed in
+    if (supabase && user?.id && !String(ev.id).startsWith('seed-')) {
+      const { data, error } = await supabase
+        .from('tickets')
+        .insert({
+          event_id: ev.id,
+          user_id: user.id,
+          holder_name: displayName,
+          ticket_code: ticketCode,
+        })
+        .select()
+        .single()
+
+      if (!error && data) {
+        createdTicket = data
+      }
+    }
+
+    setTickets((prev) => [createdTicket, ...prev])
+    setPrintingTicketId(createdTicket.id)
+    setSelectedEvent(null)
+    setActiveTab('passes')
+
     setTimeout(() => {
-      setHostSuccess(false)
-      setActiveTab('explore')
-    }, 1100)
+      setPrintingTicketId(null)
+    }, 2400)
+  }
+
+  const handleLocalCheckIn = (ticketCode) => {
+    const upper = ticketCode.toUpperCase()
+    setTickets((prev) =>
+      prev.map((t) =>
+        t.ticket_code.toUpperCase() === upper
+          ? { ...t, checked_in: true, checked_in_at: new Date().toISOString() }
+          : t
+      )
+    )
+  }
+
+  const handleSimulateTear = async (ticket) => {
+    if (ticket.checked_in) return
+    if (supabase && !String(ticket.id).startsWith('local-') && !String(ticket.id).startsWith('demo-')) {
+      await supabase
+        .from('tickets')
+        .update({ checked_in: true, checked_in_at: new Date().toISOString() })
+        .eq('id', ticket.id)
+    }
+    handleLocalCheckIn(ticket.ticket_code)
+  }
+
+  const handleCoverChange = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setCoverFile(file)
+    setCoverPreview(URL.createObjectURL(file))
+  }
+
+  const handleGalleryChange = (e) => {
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+    setGalleryFiles(files)
+    setGalleryPreviews(files.map((f) => URL.createObjectURL(f)))
+  }
+
+  const uploadToBucket = async (file, folder) => {
+    if (!supabase || !file) return null
+    const ext = file.name.split('.').pop() || 'jpg'
+    const path = `${user?.id || 'anon'}/${folder}-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 7)}.${ext}`
+
+    const { error } = await supabase.storage.from('event-images').upload(path, file, {
+      cacheControl: '3600',
+      upsert: false,
+    })
+
+    if (error) return null
+    const { data } = supabase.storage.from('event-images').getPublicUrl(path)
+    return data?.publicUrl || null
+  }
+
+  const handleCreateEvent = async (e) => {
+    e.preventDefault()
+    if (!newTitle.trim() || !newVenue.trim()) return
+
+    setHostBusy(true)
+    setHostMessage('')
+
+    try {
+      let coverUrl = coverPreview || SEED_EVENTS[0].cover_image_url
+      let galleryUrls = galleryPreviews
+
+      if (supabase && user?.id) {
+        if (coverFile) {
+          const uploadedCover = await uploadToBucket(coverFile, 'cover')
+          if (uploadedCover) coverUrl = uploadedCover
+        }
+
+        if (galleryFiles.length > 0) {
+          const uploadedGallery = await Promise.all(
+            galleryFiles.map((file, i) => uploadToBucket(file, `gallery-${i}`))
+          )
+          const validUrls = uploadedGallery.filter(Boolean)
+          if (validUrls.length > 0) galleryUrls = validUrls
+        }
+
+        const dayMatch = newDate.match(/\d+/)
+        const dayNum = dayMatch ? dayMatch[0].padStart(2, '0') : '24'
+
+        const { data: inserted, error } = await supabase
+          .from('events')
+          .insert({
+            host_id: user.id,
+            title: newTitle.trim(),
+            description:
+              newDescription.trim() || `Free ${newCategory.toLowerCase()} hosted in ${city}.`,
+            category: newCategory,
+            city,
+            venue: newVenue.trim(),
+            event_date: newDate.trim(),
+            event_time: newTime.trim(),
+            day_num: dayNum,
+            day_label: 'Sat',
+            cover_image_url: coverUrl,
+            gallery_urls: galleryUrls,
+          })
+          .select()
+          .single()
+
+        if (!error && inserted) {
+          setDbEvents((prev) => [inserted, ...prev])
+        } else {
+          setDbEvents((prev) => [
+            {
+              id: `local-ev-${Date.now()}`,
+              title: newTitle.trim(),
+              description:
+                newDescription.trim() || `Free ${newCategory.toLowerCase()} hosted in ${city}.`,
+              category: newCategory,
+              city,
+              venue: newVenue.trim(),
+              event_date: newDate.trim(),
+              event_time: newTime.trim(),
+              day_num: dayNum,
+              day_label: 'Sat',
+              cover_image_url: coverUrl,
+              gallery_urls: galleryUrls,
+            },
+            ...prev,
+          ])
+        }
+      }
+
+      setNewTitle('')
+      setNewVenue('')
+      setNewDescription('')
+      setCoverFile(null)
+      setCoverPreview('')
+      setGalleryFiles([])
+      setGalleryPreviews([])
+      setHostMessage(`Event published in ${city}!`)
+      setTimeout(() => {
+        setHostMessage('')
+        setActiveTab('explore')
+      }, 1000)
+    } finally {
+      setHostBusy(false)
+    }
   }
 
   const navItems = [
     { id: 'explore', label: 'Explore', icon: Compass },
-    { id: 'passes', label: 'Passes', icon: Ticket, badge: myPasses.length },
+    { id: 'passes', label: 'Tickets', icon: Ticket, badge: tickets.length },
     { id: 'host', label: 'Host', icon: PlusCircle },
     { id: 'profile', label: 'Profile', icon: User },
   ]
@@ -153,10 +367,10 @@ export default function HomeFeed({ user, onSignOut }) {
           type="button"
           className="sidebar-city"
           onClick={() => setCitySheetOpen(true)}
-          title="Change city"
         >
           <MapPin size={14} color="#0972ea" />
           <span>{city}</span>
+          <ChevronDown size={14} style={{ marginLeft: 'auto' }} />
         </button>
 
         <nav className="sidebar-nav">
@@ -173,6 +387,15 @@ export default function HomeFeed({ user, onSignOut }) {
             </button>
           ))}
         </nav>
+
+        <button
+          type="button"
+          className="sidebar-scanner-btn"
+          onClick={() => setScannerOpen(true)}
+        >
+          <ScanLine size={16} />
+          <span>Host QR Scanner</span>
+        </button>
 
         <div className="sidebar-footer">
           <div className="sidebar-user">
@@ -191,44 +414,45 @@ export default function HomeFeed({ user, onSignOut }) {
 
       {/* Main Content */}
       <main className="app-main">
-        {/* Top Bar */}
-        <header className="feed-topbar">
-          <div>
-            <p className="feed-kicker">Events in</p>
-            <button
-              type="button"
-              className="city-trigger"
-              onClick={() => setCitySheetOpen(true)}
-            >
-              <MapPin size={18} color="#0972ea" />
-              <span>{city}</span>
-            </button>
-          </div>
-
-          <div className="feed-user-pill">
-            <span>Hi, {displayName.split(' ')[0]}</span>
-          </div>
-        </header>
-
+        {/* EXPLORE TAB — Styled after reference left phone */}
         {activeTab === 'explore' && (
           <div className="ios26-tab-view" key="explore">
-            <div className="feed-controls">
-              <div className="search-bar">
-                <Search size={16} color="#64748b" />
-                <input
-                  type="search"
-                  placeholder={`Search concerts, meetups in ${city}...`}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              </div>
+            <div className="mobile-location-bar">
+              <button
+                type="button"
+                className="location-pill"
+                onClick={() => setCitySheetOpen(true)}
+              >
+                <MapPin size={16} color="#0f172a" />
+                <span>{city}</span>
+                <ChevronDown size={16} color="#64748b" style={{ marginLeft: 'auto' }} />
+              </button>
+            </div>
 
-              <div className="event-picker" style={{ marginBottom: 0 }}>
+            <div className="filter-strip">
+              <button
+                type="button"
+                className={`icon-circle-btn ${showSearch ? 'is-active' : ''}`}
+                onClick={() => setShowSearch((s) => !s)}
+                aria-label="Search events"
+              >
+                <Search size={17} />
+              </button>
+              <button
+                type="button"
+                className={`icon-circle-btn ${onlyStarred ? 'is-active' : ''}`}
+                onClick={() => setOnlyStarred((s) => !s)}
+                aria-label="Saved events"
+              >
+                <Star size={17} fill={onlyStarred ? 'currentColor' : 'none'} />
+              </button>
+
+              <div className="category-scroll">
                 {CATEGORIES.map((cat) => (
                   <button
                     key={cat}
                     type="button"
-                    className={`event-chip ${category === cat ? 'is-active' : ''}`}
+                    className={`cat-pill ${category === cat ? 'is-active' : ''}`}
                     onClick={() => setCategory(cat)}
                   >
                     {cat}
@@ -237,151 +461,263 @@ export default function HomeFeed({ user, onSignOut }) {
               </div>
             </div>
 
-            <div className="feed-grid">
-              {filteredEvents.map((ev) => {
-                const isClaimed = claimedIds.includes(ev.id)
-                return (
-                  <article
-                    key={ev.id}
-                    className="feed-card"
-                    onClick={() => setSelectedEvent(ev)}
+            {showSearch && (
+              <div className="search-bar ios26-step--forward" style={{ marginBottom: 16 }}>
+                <Search size={16} color="#64748b" />
+                <input
+                  type="search"
+                  autoFocus
+                  placeholder={`Search concerts, exhibitions in ${city}...`}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+            )}
+
+            <div className="explore-split">
+              {/* Left Vertical Date Rail matching reference */}
+              <div className="date-rail" aria-label="Filter by date">
+                <span className="date-rail__month">Dec/Jan</span>
+                {DATE_RAIL.map((d) => (
+                  <button
+                    key={d.key}
+                    type="button"
+                    className={`date-pill ${selectedDay === d.key ? 'is-active' : ''}`}
+                    onClick={() => setSelectedDay(d.key)}
                   >
-                    <div className="feed-card__top">
-                      <span className="mini-pill mini-pill--light">{ev.category}</span>
-                      <span className="feed-spots">{ev.spotsLeft} spots left</span>
-                    </div>
+                    <strong>{d.num}</strong>
+                    <span>{d.label}</span>
+                  </button>
+                ))}
+              </div>
 
-                    <h3>{ev.title}</h3>
-                    <p className="feed-card__desc">{ev.description}</p>
+              {/* Right Cover-Image Event Cards */}
+              <div className="poster-feed">
+                {filteredEvents.length === 0 ? (
+                  <div className="empty-state">
+                    <Compass size={26} color="#60a5fa" />
+                    <p>No events match this filter in {city}.</p>
+                  </div>
+                ) : (
+                  filteredEvents.map((ev) => {
+                    const isStarred = starredIds.includes(ev.id)
+                    return (
+                      <article
+                        key={ev.id}
+                        className="poster-card"
+                        onClick={() => setSelectedEvent(ev)}
+                      >
+                        <img
+                          src={
+                            ev.cover_image_url ||
+                            'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=900&q=80'
+                          }
+                          alt={ev.title}
+                          className="poster-card__img"
+                        />
+                        <div className="poster-card__scrim" />
 
-                    <div className="feed-card__meta">
-                      <span>
-                        <Calendar size={14} color="#0972ea" />
-                        {ev.date}
-                      </span>
-                      <span>
-                        <MapPin size={14} color="#0972ea" />
-                        {ev.venue}
-                      </span>
-                    </div>
+                        <div className="poster-card__top">
+                          <span className="poster-badge">Free Entry</span>
+                          <button
+                            type="button"
+                            className="poster-star"
+                            onClick={(e) => toggleStar(e, ev.id)}
+                            aria-label="Save event"
+                          >
+                            <Star
+                              size={15}
+                              fill={isStarred ? '#ffffff' : 'none'}
+                              color="#ffffff"
+                            />
+                          </button>
+                        </div>
 
-                    <div className="feed-card__footer">
-                      <span className="free-tag">Free Entry</span>
-                      <span className={`pass-pill ${isClaimed ? 'is-claimed' : ''}`}>
-                        {isClaimed ? 'Pass Claimed' : 'Get QR Pass'}
-                      </span>
-                    </div>
-                  </article>
-                )
-              })}
+                        <div className="poster-card__bottom">
+                          <div>
+                            <h3>{ev.title}</h3>
+                            <p>{ev.venue}</p>
+                          </div>
+                          <span className="poster-time">
+                            {ev.event_date?.split(',')[0]}, {ev.event_time}
+                          </span>
+                        </div>
+                      </article>
+                    )
+                  })
+                )}
+              </div>
             </div>
           </div>
         )}
 
+        {/* TICKETS TAB — Styled after reference right phone + Printing & Live Tear-off */}
         {activeTab === 'passes' && (
           <div className="ios26-tab-view" key="passes">
-            <h2 className="feed-section-title">Your QR Passes</h2>
-            {myPasses.length === 0 ? (
+            <div className="tickets-topbar">
+              <button
+                type="button"
+                className="icon-circle-btn"
+                onClick={() => setActiveTab('explore')}
+                aria-label="Back to explore"
+              >
+                <ArrowLeft size={17} />
+              </button>
+              <h2>Tickets</h2>
+              <div className="user-avatar" style={{ width: 32, height: 32, fontSize: '0.8rem' }}>
+                {displayName.charAt(0).toUpperCase()}
+              </div>
+            </div>
+
+            {tickets.length === 0 ? (
               <div className="empty-state">
                 <Ticket size={28} color="#60a5fa" />
-                <p>No passes yet. Explore events in {city} to claim a free QR pass.</p>
+                <p>No tickets yet. Book a free event in {city} to print your pass.</p>
               </div>
             ) : (
-              <div className="passes-grid">
-                {myPasses.map((ev, idx) => (
-                  <div key={ev.id} className="ticket-stub">
-                    <div className="ticket-lanyard" aria-hidden="true" />
-                    <div className="ticket-stub__top" style={{ justifyContent: 'space-between' }}>
-                      <div>
-                        <span className="mini-pill mini-pill--light" style={{ marginBottom: 6, display: 'inline-block' }}>
-                          {ev.category}
-                        </span>
-                        <h3 style={{ margin: '0 0 6px', fontSize: '1.12rem' }}>{ev.title}</h3>
-                        <div style={{ fontSize: '0.82rem', color: '#475569' }}>{ev.date}</div>
-                        <div style={{ fontSize: '0.82rem', color: '#475569' }}>{ev.venue}</div>
-                      </div>
-                      <div className="qr-box" style={{ width: 84, height: 84 }}>
-                        <QrCode size={60} strokeWidth={1.6} />
-                      </div>
-                    </div>
-                    <div className="ticket-perf" aria-hidden="true">
-                      <span className="perf-notch perf-notch--left" />
-                      <span className="perf-line" />
-                      <span className="perf-notch perf-notch--right" />
-                    </div>
-                    <div className="ticket-stub__bottom">
-                      <span style={{ fontSize: '0.84rem', fontWeight: 600 }}>{displayName}</span>
-                      <span className="ticket-id-pill">#PRT-{8490 + idx}</span>
-                    </div>
-                  </div>
-                ))}
+              <div className="tickets-carousel">
+                {tickets.map((tk) => {
+                  const ev = allEvents.find((e) => e.id === tk.event_id) || SEED_EVENTS[0]
+                  return (
+                    <TicketCard
+                      key={tk.id}
+                      ticket={tk}
+                      event={ev}
+                      holderName={displayName}
+                      isPrinting={printingTicketId === tk.id}
+                      onSimulateTear={handleSimulateTear}
+                    />
+                  )
+                })}
               </div>
             )}
           </div>
         )}
 
+        {/* HOST TAB — Cover + Gallery Image Uploads & Gate QR Scanner */}
         {activeTab === 'host' && (
           <div className="ios26-tab-view" key="host">
-            <h2 className="feed-section-title">Host a Free Event in {city}</h2>
+            <div className="tickets-topbar" style={{ justifyContent: 'space-between' }}>
+              <h2 style={{ margin: 0 }}>Host Event</h2>
+              <button
+                type="button"
+                className="cat-pill is-active"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                onClick={() => setScannerOpen(true)}
+              >
+                <QrCode size={15} />
+                <span>Scan QR</span>
+              </button>
+            </div>
+
             <form onSubmit={handleCreateEvent} className="host-form-card">
+              <label className="upload-dropzone">
+                <input type="file" accept="image/*" onChange={handleCoverChange} hidden />
+                {coverPreview ? (
+                  <img src={coverPreview} alt="Cover preview" className="upload-preview-cover" />
+                ) : (
+                  <div className="upload-placeholder">
+                    <ImagePlus size={22} color="#0972ea" />
+                    <span>Add Cover Image</span>
+                    <small>Uploaded to Supabase `event-images` bucket</small>
+                  </div>
+                )}
+              </label>
+
+              <label className="upload-gallery-btn">
+                <input type="file" accept="image/*" multiple onChange={handleGalleryChange} hidden />
+                <Upload size={15} />
+                <span>
+                  {galleryFiles.length > 0
+                    ? `${galleryFiles.length} extra image(s) selected`
+                    : 'Add Gallery Images (optional)'}
+                </span>
+              </label>
+
+              {galleryPreviews.length > 0 && (
+                <div className="gallery-strip">
+                  {galleryPreviews.map((src, i) => (
+                    <img key={i} src={src} alt={`Gallery ${i + 1}`} />
+                  ))}
+                </div>
+              )}
+
               <label className="auth-field">
-                <span>Event Name</span>
+                <span>Event Title</span>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Rooftop Acoustic Session"
+                  placeholder="e.g. Rooftop Acoustic Night"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                 />
               </label>
 
-              <label className="auth-field">
-                <span>Category</span>
-                <select value={newCategory} onChange={(e) => setNewCategory(e.target.value)}>
-                  {CATEGORIES.filter((c) => c !== 'All').map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="host-row">
+                <label className="auth-field" style={{ flex: 1 }}>
+                  <span>Category</span>
+                  <select value={newCategory} onChange={(e) => setNewCategory(e.target.value)}>
+                    {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="auth-field" style={{ flex: 1 }}>
+                  <span>Time</span>
+                  <input
+                    type="text"
+                    required
+                    value={newTime}
+                    onChange={(e) => setNewTime(e.target.value)}
+                  />
+                </label>
+              </div>
 
               <label className="auth-field">
                 <span>Venue</span>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Koramangala Social"
+                  placeholder={`e.g. Indiranagar Social, ${city}`}
                   value={newVenue}
                   onChange={(e) => setNewVenue(e.target.value)}
                 />
               </label>
 
               <label className="auth-field">
-                <span>Date &amp; Time</span>
+                <span>Date</span>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Sat, 24 Jan · 7:00 PM"
                   value={newDate}
                   onChange={(e) => setNewDate(e.target.value)}
                 />
               </label>
 
-              {hostSuccess && (
-                <div className="auth-alert auth-alert--success">
-                  Event published to {city}!
-                </div>
-              )}
+              <label className="auth-field">
+                <span>Description</span>
+                <input
+                  type="text"
+                  placeholder="Short event summary..."
+                  value={newDescription}
+                  onChange={(e) => setNewDescription(e.target.value)}
+                />
+              </label>
 
-              <button type="submit" className="auth-submit">
+              {hostMessage && <div className="auth-alert auth-alert--success">{hostMessage}</div>}
+
+              <button type="submit" className="auth-submit" disabled={hostBusy}>
                 <PlusCircle size={16} />
-                <span>Publish Free Event</span>
+                <span>{hostBusy ? 'Publishing...' : `Publish Free Event in ${city}`}</span>
               </button>
             </form>
           </div>
         )}
 
+        {/* PROFILE TAB */}
         {activeTab === 'profile' && (
           <div className="ios26-tab-view" key="profile">
             <h2 className="feed-section-title">Your Profile</h2>
@@ -391,10 +727,19 @@ export default function HomeFeed({ user, onSignOut }) {
               </div>
               <h3>{displayName}</h3>
               <p>{user?.email}</p>
-              <div className="summary-pill" style={{ justifyContent: 'center', margin: '14px 0 20px' }}>
+              <div className="summary-pill" style={{ justifyContent: 'center', margin: '14px 0 16px' }}>
                 <MapPin size={15} color="#0972ea" />
                 <span>{city}</span>
               </div>
+              <button
+                type="button"
+                className="auth-magic"
+                style={{ marginBottom: 10 }}
+                onClick={() => setScannerOpen(true)}
+              >
+                <ScanLine size={16} />
+                <span>Open Host QR Scanner</span>
+              </button>
               <button type="button" className="auth-submit" onClick={onSignOut} style={{ background: '#0f172a' }}>
                 <LogOut size={16} />
                 <span>Log out</span>
@@ -422,7 +767,7 @@ export default function HomeFeed({ user, onSignOut }) {
         ))}
       </nav>
 
-      {/* iOS 26 Popup Sheet: Event Details */}
+      {/* iOS 26 Bottom Sheet: Event Detail + Book Free Ticket */}
       {selectedEvent && (
         <div
           className="auth-backdrop ios26-sheet-backdrop"
@@ -430,10 +775,7 @@ export default function HomeFeed({ user, onSignOut }) {
           role="dialog"
           aria-modal="true"
         >
-          <div
-            className="auth-modal ios26-popup-sheet"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="auth-modal ios26-popup-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="ios26-grabber" aria-hidden="true" />
             <button
               type="button"
@@ -444,18 +786,34 @@ export default function HomeFeed({ user, onSignOut }) {
               <X size={18} />
             </button>
 
-            <span className="mini-pill mini-pill--light" style={{ display: 'inline-block', marginBottom: 10 }}>
+            <img
+              src={selectedEvent.cover_image_url || SEED_EVENTS[0].cover_image_url}
+              alt={selectedEvent.title}
+              className="sheet-cover"
+            />
+
+            {selectedEvent.gallery_urls?.length > 0 && (
+              <div className="gallery-strip" style={{ marginBottom: 12 }}>
+                {selectedEvent.gallery_urls.map((src, idx) => (
+                  <img key={idx} src={src} alt={`Event gallery ${idx + 1}`} />
+                ))}
+              </div>
+            )}
+
+            <span className="mini-pill mini-pill--light" style={{ display: 'inline-block', marginBottom: 8 }}>
               {selectedEvent.category} · Free Entry
             </span>
-            <h3 style={{ margin: '0 0 8px', fontSize: '1.35rem' }}>{selectedEvent.title}</h3>
-            <p style={{ margin: '0 0 16px', color: '#475569', fontSize: '0.92rem', lineHeight: 1.5 }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: '1.3rem' }}>{selectedEvent.title}</h3>
+            <p style={{ margin: '0 0 14px', color: '#475569', fontSize: '0.88rem', lineHeight: 1.5 }}>
               {selectedEvent.description}
             </p>
 
             <div className="sheet-meta">
               <div>
                 <Calendar size={15} color="#0972ea" />
-                <span>{selectedEvent.date}</span>
+                <span>
+                  {selectedEvent.event_date} · {selectedEvent.event_time}
+                </span>
               </div>
               <div>
                 <MapPin size={15} color="#0972ea" />
@@ -463,34 +821,23 @@ export default function HomeFeed({ user, onSignOut }) {
               </div>
             </div>
 
-            {claimedIds.includes(selectedEvent.id) ? (
-              <button
-                type="button"
-                className="auth-submit"
-                style={{ background: '#10b981' }}
-                onClick={() => {
-                  setSelectedEvent(null)
-                  setActiveTab('passes')
-                }}
-              >
-                <CheckCircle2 size={17} />
-                <span>View QR Pass</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="auth-submit"
-                onClick={() => handleClaimPass(selectedEvent.id)}
-              >
-                <Ticket size={17} />
-                <span>Claim Free QR Pass</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className="auth-submit"
+              onClick={() => handleBookTicket(selectedEvent)}
+            >
+              <Ticket size={17} />
+              <span>
+                {tickets.some((t) => t.event_id === selectedEvent.id)
+                  ? 'Open Printed Ticket'
+                  : 'Book Free Ticket'}
+              </span>
+            </button>
           </div>
         </div>
       )}
 
-      {/* iOS 26 Popup Sheet: City Switcher */}
+      {/* iOS 26 Bottom Sheet: City Switcher */}
       {citySheetOpen && (
         <div
           className="auth-backdrop ios26-sheet-backdrop"
@@ -498,10 +845,7 @@ export default function HomeFeed({ user, onSignOut }) {
           role="dialog"
           aria-modal="true"
         >
-          <div
-            className="auth-modal ios26-popup-sheet"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="auth-modal ios26-popup-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="ios26-grabber" aria-hidden="true" />
             <button
               type="button"
@@ -534,6 +878,13 @@ export default function HomeFeed({ user, onSignOut }) {
           </div>
         </div>
       )}
+
+      <HostScannerModal
+        isOpen={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        localTickets={tickets}
+        onLocalCheckIn={handleLocalCheckIn}
+      />
     </div>
   )
 }
