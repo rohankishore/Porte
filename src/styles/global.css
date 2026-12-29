@@ -2188,35 +2188,270 @@ button {
   box-shadow: 0 0 10px #38bdf8;
 }
 
-@keyframes ticketPrintDrop {
+/* ---------------- Printer Slot + Gradual Paper Ticket Printing ---------------- */
+.printer-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: -8px;
+  position: relative;
+  z-index: 5;
+}
+
+.printer-dots {
+  display: grid;
+  grid-template-columns: repeat(8, 5px);
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.printer-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.22);
+}
+
+.printer-slot-bar {
+  width: 100%;
+  background: #0f172a;
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.45);
+}
+
+.printer-rivet {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #38bdf8;
+  flex-shrink: 0;
+}
+
+.printer-slot-opening {
+  flex: 1;
+  background: #020617;
+  border-radius: 8px;
+  padding: 5px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #cbd5e1;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.printer-slot-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+}
+
+.printer-feed-viewport {
+  position: relative;
+  z-index: 2;
+}
+
+.printer-feed-viewport.is-printing {
+  overflow: hidden;
+  padding-top: 2px;
+}
+
+@keyframes ticketRollOut {
   0% {
-    opacity: 0;
-    transform: translateY(-65px) scaleY(0.86);
-    filter: blur(3px);
+    transform: translateY(-100%);
   }
-  55% {
-    opacity: 1;
-    transform: translateY(6px) scaleY(1.01);
-    filter: blur(0);
+  22% {
+    transform: translateY(-74%);
+  }
+  42% {
+    transform: translateY(-50%);
+  }
+  65% {
+    transform: translateY(-24%);
+  }
+  85% {
+    transform: translateY(-6%);
   }
   100% {
-    opacity: 1;
-    transform: translateY(0) scaleY(1);
+    transform: translateY(0%);
   }
 }
 
-.ref-ticket {
-  background: #ffffff;
-  border-radius: 28px;
-  padding: 12px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 24px 54px -18px rgba(15, 23, 42, 0.16);
+.print-ticket {
+  position: relative;
+  background: #fffdf9;
+  border-radius: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 22px 48px -18px rgba(15, 23, 42, 0.18);
   overflow: hidden;
-  transform-origin: top center;
 }
 
-.ref-ticket--printing {
-  animation: ticketPrintDrop 1.25s cubic-bezier(0.22, 1.15, 0.36, 1) both;
+.print-ticket--printing {
+  animation: ticketRollOut 2.4s cubic-bezier(0.22, 0.85, 0.36, 1) both;
+}
+
+.print-ticket__diamonds {
+  height: 8px;
+  width: 100%;
+  background-image: radial-gradient(circle, #1d8af8 2.2px, transparent 2.4px);
+  background-size: 14px 8px;
+  background-position: center;
+  opacity: 0.75;
+}
+
+.print-notch {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #f6f9fe;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  z-index: 3;
+}
+
+.print-notch--tl {
+  top: 108px;
+  left: -10px;
+}
+
+.print-notch--tr {
+  top: 108px;
+  right: -10px;
+}
+
+.print-notch--ml {
+  left: -24px;
+}
+
+.print-notch--mr {
+  right: -24px;
+}
+
+.print-ticket__frame {
+  margin: 10px 0;
+  padding: 10px;
+  border: 1.5px solid #0f172a;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.print-stars {
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 0.35em;
+  color: #0f172a;
+  margin: 4px 0 8px;
+}
+
+.print-ticket__hero {
+  position: relative;
+  height: 158px;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.print-ticket__hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.print-ticket__hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.1) 0%, rgba(15, 23, 42, 0.45) 100%);
+}
+
+.print-ticket__title {
+  margin: 0;
+  text-align: center;
+  font-size: 1.28rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  color: #0f172a;
+}
+
+.print-ticket__city {
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin: 3px 0 8px;
+}
+
+.print-ticket__strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1.5px solid #0f172a;
+}
+
+.print-strip-date {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  text-align: center;
+  color: var(--sky-deep);
+  line-height: 1.05;
+}
+
+.print-strip-date strong {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.print-strip-date span {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.print-strip-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.print-strip-meta span {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.print-strip-meta strong {
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+.print-ticket__perf {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.print-dash {
+  width: 100%;
+  border-top: 2px dashed #cbd5e1;
+}
+
+.print-ticket__stub {
+  padding: 6px 4px 10px;
 }
 
 .ref-ticket__hero {

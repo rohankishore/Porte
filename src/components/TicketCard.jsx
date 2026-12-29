@@ -1,5 +1,6 @@
 import { CheckCircle2, MoreVertical, Sparkles } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import { DEFAULT_COVER_IMAGE } from '../data/mockEvents'
 
 export default function TicketCard({
   ticket,
@@ -12,116 +13,133 @@ export default function TicketCard({
 
   return (
     <div className={`ticket-printer-wrap ${isPrinting ? 'is-printing' : ''}`}>
+      {/* Thermal / Digital Printer Head Slot */}
       {isPrinting && (
-        <div className="printer-slot" aria-hidden="true">
-          <div className="printer-slot__led" />
-          <span>Printing your digital pass...</span>
+        <div className="printer-head" aria-hidden="true">
+          <div className="printer-dots">
+            {Array.from({ length: 16 }).map((_, i) => (
+              <span key={i} />
+            ))}
+          </div>
+          <div className="printer-slot-bar">
+            <span className="printer-rivet" />
+            <div className="printer-slot-opening">
+              <span className="printer-slot-led" />
+              <span>PRINTING PASS...</span>
+            </div>
+            <span className="printer-rivet" />
+          </div>
         </div>
       )}
 
-      <article className={`ref-ticket ${isPrinting ? 'ref-ticket--printing' : ''}`}>
-        {/* Top Cover Image Banner matching reference */}
-        <div className="ref-ticket__hero">
-          <img
-            src={
-              event?.cover_image_url ||
-              'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=900&q=80'
-            }
-            alt={event?.title || 'Event cover'}
-          />
-          <div className="ref-ticket__hero-scrim" />
+      {/* Clipped Feed Viewport so ticket gradually prints down out of the slot */}
+      <div className={`printer-feed-viewport ${isPrinting ? 'is-printing' : ''}`}>
+        <article className={`print-ticket ${isPrinting ? 'print-ticket--printing' : ''}`}>
+          {/* Top diamond/dot perforation */}
+          <div className="print-ticket__diamonds" aria-hidden="true" />
 
-          <button
-            type="button"
-            className="ref-ticket__menu"
-            onClick={() => onSimulateTear && onSimulateTear(ticket)}
-            title="Test live QR tear-off"
-            aria-label="Ticket options"
-          >
-            <MoreVertical size={16} />
-          </button>
+          {/* Side punch notches */}
+          <span className="print-notch print-notch--tl" aria-hidden="true" />
+          <span className="print-notch print-notch--tr" aria-hidden="true" />
 
-          {isTorn ? (
-            <span className="ref-ticket__status ref-ticket__status--torn">
-              <CheckCircle2 size={13} />
-              <span>Checked In</span>
-            </span>
-          ) : (
-            <span className="ref-ticket__status">
-              <Sparkles size={12} />
-              <span>Free Pass</span>
-            </span>
-          )}
+          <div className="print-ticket__frame">
+            <div className="print-stars" aria-hidden="true">
+              ★ ★ ★ ★ ★
+            </div>
 
-          <h3 className="ref-ticket__title">{event?.title || 'Porte Event'}</h3>
-        </div>
+            <div className="print-ticket__hero">
+              <img
+                src={event?.cover_image_url || DEFAULT_COVER_IMAGE}
+                alt={event?.title || 'Event cover'}
+              />
+              <div className="print-ticket__hero-scrim" />
 
-        {/* 2-Column Metadata Grid matching reference */}
-        <div className="ref-ticket__grid">
-          <div>
-            <span className="ref-label">Date</span>
-            <strong>{event?.event_date || '27 Dec, 2026'}</strong>
-          </div>
-          <div>
-            <span className="ref-label">Time</span>
-            <strong>{event?.event_time || '7:30 PM'}</strong>
-          </div>
-          <div>
-            <span className="ref-label">Venue</span>
-            <strong>{event?.venue || 'Main Hall'}</strong>
-          </div>
-          <div>
-            <span className="ref-label">Admission</span>
-            <strong>Free General</strong>
-          </div>
-          <div>
-            <span className="ref-label">Ticket holder</span>
-            <strong>{holderName || ticket.holder_name}</strong>
-          </div>
-          <div>
-            <span className="ref-label">Issued to</span>
-            <strong style={{ fontFamily: 'ui-monospace, monospace' }}>ID: {ticket.ticket_code}</strong>
-          </div>
-        </div>
+              <button
+                type="button"
+                className="ref-ticket__menu"
+                onClick={() => onSimulateTear && onSimulateTear(ticket)}
+                title="Test live QR tear-off"
+                aria-label="Ticket options"
+              >
+                <MoreVertical size={15} />
+              </button>
 
-        {/* Perforation Divider */}
-        <div className="ref-ticket__perf" aria-hidden="true">
-          <span className="ref-notch ref-notch--left" />
-          <span className="ref-dash" />
-          <span className="ref-notch ref-notch--right" />
-        </div>
+              {isTorn ? (
+                <span className="ref-ticket__status ref-ticket__status--torn">
+                  <CheckCircle2 size={12} />
+                  <span>Checked In</span>
+                </span>
+              ) : (
+                <span className="ref-ticket__status">
+                  <Sparkles size={12} />
+                  <span>Free Pass</span>
+                </span>
+              )}
+            </div>
 
-        {/* Bottom QR Stub — Tears off live in realtime when host scans */}
-        <div className={`ref-ticket__stub ${isTorn ? 'is-torn' : ''}`}>
-          <div className="ref-ticket__qr-wrap">
-            <QRCodeSVG
-              value={JSON.stringify({
-                code: ticket.ticket_code,
-                eventId: ticket.event_id,
-              })}
-              size={92}
-              bgColor="#ffffff"
-              fgColor="#0f172a"
-              level="M"
-            />
-          </div>
-          <div className="ref-ticket__stub-info">
-            <span className="ref-label">Scan at Gate</span>
-            <strong>{ticket.ticket_code}</strong>
-            <p>Present this QR code to the host or volunteer at entry.</p>
-          </div>
-        </div>
+            <h3 className="print-ticket__title">{event?.title || 'Porte Event'}</h3>
+            <div className="print-ticket__city">
+              {event?.city || 'Free Entry'} · {event?.venue || 'Main Venue'}
+            </div>
 
-        {isTorn && (
-          <div className="torn-stamp" role="status">
-            <CheckCircle2 size={18} />
-            <div>
-              <strong>Ticket Torn &amp; Verified</strong>
-              <span>Entry granted in real time</span>
+            <div className="print-stars" aria-hidden="true">
+              ★ ★ ★ ★ ★
+            </div>
+
+            {/* Bottom info strip matching reference (date block + holder + ID) */}
+            <div className="print-ticket__strip">
+              <div className="print-strip-date">
+                <strong>{event?.day_num || '27'}</strong>
+                <span>{event?.day_label || 'SAT'}</span>
+              </div>
+              <div className="print-strip-meta">
+                <span>{event?.event_date || '27 Dec, 2026'} · {event?.event_time || '7:30 PM'}</span>
+                <strong>{holderName || ticket.holder_name}</strong>
+              </div>
             </div>
           </div>
-        )}
-      </article>
+
+          {/* Perforation between main ticket and QR stub */}
+          <div className="print-ticket__perf" aria-hidden="true">
+            <span className="print-notch print-notch--ml" />
+            <span className="print-dash" />
+            <span className="print-notch print-notch--mr" />
+          </div>
+
+          {/* QR Stub — tears off live in realtime when host scans */}
+          <div className={`ref-ticket__stub print-ticket__stub ${isTorn ? 'is-torn' : ''}`}>
+            <div className="ref-ticket__qr-wrap">
+              <QRCodeSVG
+                value={JSON.stringify({
+                  code: ticket.ticket_code,
+                  eventId: ticket.event_id,
+                })}
+                size={84}
+                bgColor="#ffffff"
+                fgColor="#0f172a"
+                level="M"
+              />
+            </div>
+            <div className="ref-ticket__stub-info">
+              <span className="ref-label">Scan at Gate</span>
+              <strong>{ticket.ticket_code}</strong>
+              <p>Present this QR code to the host at entry.</p>
+            </div>
+          </div>
+
+          {isTorn && (
+            <div className="torn-stamp" role="status">
+              <CheckCircle2 size={18} />
+              <div>
+                <strong>Ticket Torn &amp; Verified</strong>
+                <span>Entry granted in real time</span>
+              </div>
+            </div>
+          )}
+
+          <div className="print-ticket__diamonds" aria-hidden="true" />
+        </article>
+      </div>
     </div>
   )
 }

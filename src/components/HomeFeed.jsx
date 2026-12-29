@@ -185,7 +185,7 @@ export default function HomeFeed({ user, onSignOut }) {
 
     setTimeout(() => {
       setPrintingTicketId(null)
-    }, 2400)
+    }, 3000)
   }
 
   const handleLocalCheckIn = (ticketCode) => {
