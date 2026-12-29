@@ -7,6 +7,8 @@ create table if not exists public.events (
   host_id uuid references auth.users(id) on delete cascade not null,
   title text not null,
   description text default '',
+  long_description text default '',
+  youtube_url text,
   category text not null default 'Concerts',
   city text not null,
   venue text not null,
@@ -19,6 +21,10 @@ create table if not exists public.events (
   gallery_urls text[] default '{}',
   created_at timestamptz default now()
 );
+
+-- If you already created public.events earlier, run these two lines to add the new columns:
+alter table public.events add column if not exists long_description text default '';
+alter table public.events add column if not exists youtube_url text;
 
 -- 2. Tickets table
 create table if not exists public.tickets (
@@ -37,7 +43,7 @@ create table if not exists public.tickets (
 alter table public.events enable row level security;
 alter table public.tickets enable row level security;
 
--- Events policies: anyone can read published events; authenticated users can create/manage their own
+-- Events policies
 create policy "Public can view events"
   on public.events for select
   using (true);
@@ -57,7 +63,7 @@ create policy "Hosts can delete own events"
   to authenticated
   using (auth.uid() = host_id);
 
--- Tickets policies: attendees view/create own tickets; hosts can view & check-in tickets for their events
+-- Tickets policies
 create policy "Users can view own tickets"
   on public.tickets for select
   to authenticated
@@ -87,9 +93,13 @@ create policy "Hosts can check in tickets for their events"
 -- 4. Enable Realtime on tickets for live tear-off when host scans QR
 alter publication supabase_realtime add table public.tickets;
 
--- 5. Storage bucket & policies for event cover + gallery images
+-- 5. Storage buckets & policies (event-images + avatars)
 insert into storage.buckets (id, name, public)
 values ('event-images', 'event-images', true)
+on conflict (id) do nothing;
+
+insert into storage.buckets (id, name, public)
+values ('avatars', 'avatars', true)
 on conflict (id) do nothing;
 
 create policy "Public can view event images"
@@ -105,3 +115,17 @@ create policy "Users can delete own event images"
   on storage.objects for delete
   to authenticated
   using (bucket_id = 'event-images' and auth.uid() = owner);
+
+create policy "Public can view avatars"
+  on storage.objects for select
+  using (bucket_id = 'avatars');
+
+create policy "Authenticated users can upload avatars"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'avatars');
+
+create policy "Users can update own avatars"
+  on storage.objects for update
+  to authenticated
+  using (bucket_id = 'avatars' and auth.uid() = owner);

@@ -2567,8 +2567,210 @@ button {
 
 .ticket-fullscreen-body {
   width: 100%;
-  max-width: 390px;
-  margin: auto;
+  max-width: 380px;
+  margin: 0 auto;
+  padding-bottom: 44px;
+}
+
+.ios26-popup-sheet {
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.auth-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  font-size: 0.9rem;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.auth-field textarea:focus {
+  border-color: var(--sky-mid);
+  box-shadow: 0 0 0 3px rgba(29, 138, 248, 0.16);
+}
+
+.sheet-long-desc {
+  margin: 0 0 14px;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+  white-space: pre-line;
+}
+
+.sheet-yt-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  background: #0f172a;
+}
+
+.sheet-yt-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+/* Collectible Profile Card (matching reference) */
+.profile-showcase {
+  max-width: 380px;
+  margin: 0 auto;
+  padding: 20px 18px 24px;
+  border-radius: 34px;
+  background: linear-gradient(160deg, #0972ea 0%, #1d8af8 55%, #56b0ff 100%);
+  box-shadow: 0 24px 56px -18px rgba(9, 114, 234, 0.45);
+}
+
+.collectible-card {
+  background: #0d0f14;
+  border-radius: 26px;
+  padding: 10px;
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 22px 44px -14px rgba(2, 6, 23, 0.65);
+}
+
+.collectible-art {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  aspect-ratio: 1 / 1;
+  background: linear-gradient(160deg, #1d8af8 0%, #0972ea 100%);
+}
+
+.collectible-pfp {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.collectible-pfp--placeholder {
+  display: grid;
+  place-items: center;
+  font-size: 4.5rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.collectible-top-notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0d0f14;
+  padding: 4px 18px 6px;
+  border-radius: 0 0 14px 14px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #e2e8f0;
+  z-index: 2;
+}
+
+.collectible-bottom-notch {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0d0f14;
+  padding: 5px 16px 4px;
+  border-radius: 14px 14px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.collectible-upload-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: rgba(13, 15, 20, 0.84);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.collectible-body {
+  padding: 16px 10px 8px;
+}
+
+.collectible-body h3 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.collectible-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: #94a3b8;
+  margin-bottom: 14px;
+}
+
+.collectible-mini-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #0d0f14;
+  font-weight: 800;
+  font-size: 0.7rem;
+  display: grid;
+  place-items: center;
+}
+
+.collectible-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #171a23;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.collectible-stats small {
+  display: block;
+  font-size: 0.7rem;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+
+.collectible-stats strong {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.profile-actions-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
 }
 
 /* Expandable QR Button & Lightbox */

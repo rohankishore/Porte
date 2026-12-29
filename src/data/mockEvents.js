@@ -9,7 +9,15 @@ export const DATE_RAIL = [
 
 export const CATEGORIES = ['All', 'Concerts', 'Exhibitions', 'Festivals', 'Meetups', 'Workshops']
 
-export const CITY_OPTIONS = ['Bengaluru', 'Mumbai', 'Delhi', 'London', 'New York', 'San Francisco']
+export const CITY_OPTIONS = [
+  'Trivandrum',
+  'Bengaluru',
+  'Mumbai',
+  'Delhi',
+  'London',
+  'New York',
+  'San Francisco',
+]
 
 export const DEFAULT_COVER_IMAGE =
   'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=900&q=80'
@@ -17,4 +25,14 @@ export const DEFAULT_COVER_IMAGE =
 export function generateTicketCode() {
   const num = Math.floor(100000 + Math.random() * 900000)
   return `PRT-${num}`
+}
+
+export function getYoutubeEmbedUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null
+  const trimmed = rawUrl.trim()
+  if (!trimmed) return null
+  const match = trimmed.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+  )
+  return match ? `https://www.youtube.com/embed/${match[1]}` : null
 }

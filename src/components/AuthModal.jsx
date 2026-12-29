@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, Loader2, LogIn, Mail, MapPin, ShieldCheck, X } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 
-const QUICK_CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'London', 'New York', 'San Francisco']
+const QUICK_CITIES = ['Trivandrum', 'Bengaluru', 'Mumbai', 'Delhi', 'London', 'New York']
 
 function isAtLeast18(dobString) {
   if (!dobString) return false

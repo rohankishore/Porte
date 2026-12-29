@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   Calendar,
+  Camera,
   ChevronDown,
   Compass,
   ImagePlus,
@@ -15,6 +16,7 @@ import {
   Ticket,
   Upload,
   User,
+  Video,
   X,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -24,6 +26,7 @@ import {
   DATE_RAIL,
   DEFAULT_COVER_IMAGE,
   generateTicketCode,
+  getYoutubeEmbedUrl,
 } from '../data/mockEvents'
 import TicketCard from './TicketCard'
 import HostScannerModal from './HostScannerModal'
@@ -49,6 +52,9 @@ export default function HomeFeed({ user, onSignOut }) {
   const [expandedTicketId, setExpandedTicketId] = useState(null)
   const [scannerOpen, setScannerOpen] = useState(false)
 
+  const [avatarUrl, setAvatarUrl] = useState(user?.user_metadata?.avatar_url || '')
+  const [avatarUploading, setAvatarUploading] = useState(false)
+
   // Host Event Form
   const [newTitle, setNewTitle] = useState('')
   const [newVenue, setNewVenue] = useState('')
@@ -56,6 +62,8 @@ export default function HomeFeed({ user, onSignOut }) {
   const [newTime, setNewTime] = useState('7:30 PM')
   const [newCategory, setNewCategory] = useState('Concerts')
   const [newDescription, setNewDescription] = useState('')
+  const [newLongDescription, setNewLongDescription] = useState('')
+  const [newYoutubeUrl, setNewYoutubeUrl] = useState('')
   const [coverFile, setCoverFile] = useState(null)
   const [coverPreview, setCoverPreview] = useState('')
   const [galleryFiles, setGalleryFiles] = useState([])
@@ -243,6 +251,42 @@ export default function HomeFeed({ user, onSignOut }) {
     return data?.publicUrl || null
   }
 
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const localPreview = URL.createObjectURL(file)
+    setAvatarUrl(localPreview)
+
+    if (!supabase || !user?.id) return
+    setAvatarUploading(true)
+    try {
+      const ext = file.name.split('.').pop() || 'jpg'
+      const path = `${user.id}/avatar-${Date.now()}.${ext}`
+      let publicUrl = null
+
+      const { error: avErr } = await supabase.storage.from('avatars').upload(path, file, {
+        cacheControl: '3600',
+        upsert: true,
+      })
+
+      if (!avErr) {
+        const { data } = supabase.storage.from('avatars').getPublicUrl(path)
+        publicUrl = data?.publicUrl || null
+      } else {
+        const fallback = await uploadToBucket(file, 'avatar')
+        if (fallback) publicUrl = fallback
+      }
+
+      if (publicUrl) {
+        setAvatarUrl(publicUrl)
+        await supabase.auth.updateUser({ data: { avatar_url: publicUrl } })
+      }
+    } finally {
+      setAvatarUploading(false)
+    }
+  }
+
   const handleCreateEvent = async (e) => {
     e.preventDefault()
     if (!newTitle.trim() || !newVenue.trim()) return
@@ -257,10 +301,27 @@ export default function HomeFeed({ user, onSignOut }) {
       const dayMatch = newDate.match(/\d+/)
       const dayNum = dayMatch ? dayMatch[0].padStart(2, '0') : '24'
 
+      const eventPayload = {
+        title: newTitle.trim(),
+        description:
+          newDescription.trim() || `Free ${newCategory.toLowerCase()} hosted in ${city}.`,
+        long_description: newLongDescription.trim(),
+        youtube_url: newYoutubeUrl.trim() || null,
+        category: newCategory,
+        city,
+        venue: newVenue.trim(),
+        event_date: newDate.trim(),
+        event_time: newTime.trim(),
+        day_num: dayNum,
+        day_label: 'Sat',
+        cover_image_url: coverUrl,
+        gallery_urls: galleryUrls,
+      }
+
       if (supabase && user?.id) {
         if (coverFile) {
           const uploadedCover = await uploadToBucket(coverFile, 'cover')
-          if (uploadedCover) coverUrl = uploadedCover
+          if (uploadedCover) eventPayload.cover_image_url = uploadedCover
         }
 
         if (galleryFiles.length > 0) {
@@ -268,25 +329,14 @@ export default function HomeFeed({ user, onSignOut }) {
             galleryFiles.map((file, i) => uploadToBucket(file, `gallery-${i}`))
           )
           const validUrls = uploadedGallery.filter(Boolean)
-          if (validUrls.length > 0) galleryUrls = validUrls
+          if (validUrls.length > 0) eventPayload.gallery_urls = validUrls
         }
 
         const { data: inserted, error } = await supabase
           .from('events')
           .insert({
             host_id: user.id,
-            title: newTitle.trim(),
-            description:
-              newDescription.trim() || `Free ${newCategory.toLowerCase()} hosted in ${city}.`,
-            category: newCategory,
-            city,
-            venue: newVenue.trim(),
-            event_date: newDate.trim(),
-            event_time: newTime.trim(),
-            day_num: dayNum,
-            day_label: 'Sat',
-            cover_image_url: coverUrl,
-            gallery_urls: galleryUrls,
+            ...eventPayload,
           })
           .select()
           .single()
@@ -294,49 +344,17 @@ export default function HomeFeed({ user, onSignOut }) {
         if (!error && inserted) {
           setDbEvents((prev) => [inserted, ...prev])
         } else {
-          setDbEvents((prev) => [
-            {
-              id: `local-ev-${Date.now()}`,
-              title: newTitle.trim(),
-              description:
-                newDescription.trim() || `Free ${newCategory.toLowerCase()} hosted in ${city}.`,
-              category: newCategory,
-              city,
-              venue: newVenue.trim(),
-              event_date: newDate.trim(),
-              event_time: newTime.trim(),
-              day_num: dayNum,
-              day_label: 'Sat',
-              cover_image_url: coverUrl,
-              gallery_urls: galleryUrls,
-            },
-            ...prev,
-          ])
+          setDbEvents((prev) => [{ id: `local-ev-${Date.now()}`, ...eventPayload }, ...prev])
         }
       } else {
-        setDbEvents((prev) => [
-          {
-            id: `local-ev-${Date.now()}`,
-            title: newTitle.trim(),
-            description:
-              newDescription.trim() || `Free ${newCategory.toLowerCase()} hosted in ${city}.`,
-            category: newCategory,
-            city,
-            venue: newVenue.trim(),
-            event_date: newDate.trim(),
-            event_time: newTime.trim(),
-            day_num: dayNum,
-            day_label: 'Sat',
-            cover_image_url: coverUrl,
-            gallery_urls: galleryUrls,
-          },
-          ...prev,
-        ])
+        setDbEvents((prev) => [{ id: `local-ev-${Date.now()}`, ...eventPayload }, ...prev])
       }
 
       setNewTitle('')
       setNewVenue('')
       setNewDescription('')
+      setNewLongDescription('')
+      setNewYoutubeUrl('')
       setCoverFile(null)
       setCoverPreview('')
       setGalleryFiles([])
@@ -767,12 +785,35 @@ export default function HomeFeed({ user, onSignOut }) {
               </label>
 
               <label className="auth-field">
-                <span>Description</span>
+                <span>Short Summary</span>
                 <input
                   type="text"
-                  placeholder="Short event summary..."
+                  placeholder="One-line highlight for the event card..."
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
+                />
+              </label>
+
+              <label className="auth-field">
+                <span>Long Description</span>
+                <textarea
+                  rows={4}
+                  placeholder="Lineup, schedule, entry rules, and what attendees should know..."
+                  value={newLongDescription}
+                  onChange={(e) => setNewLongDescription(e.target.value)}
+                />
+              </label>
+
+              <label className="auth-field">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Video size={14} color="#0972ea" />
+                  YouTube Video URL (optional)
+                </span>
+                <input
+                  type="url"
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  value={newYoutubeUrl}
+                  onChange={(e) => setNewYoutubeUrl(e.target.value)}
                 />
               </label>
 
@@ -786,33 +827,75 @@ export default function HomeFeed({ user, onSignOut }) {
           </div>
         )}
 
-        {/* PROFILE TAB */}
+        {/* PROFILE TAB — Collectible Member Card + PFP Upload */}
         {activeTab === 'profile' && (
           <div className="ios26-tab-view" key="profile">
-            <h2 className="feed-section-title">Your Profile</h2>
-            <div className="profile-card">
-              <div className="user-avatar user-avatar--lg">
-                {displayName.charAt(0).toUpperCase()}
+            <div className="profile-showcase">
+              <div className="collectible-card">
+                <div className="collectible-art">
+                  <div className="collectible-top-notch">
+                    <span>Porte Pass</span>
+                  </div>
+
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={displayName} className="collectible-pfp" />
+                  ) : (
+                    <div className="collectible-pfp collectible-pfp--placeholder">
+                      {displayName.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+
+                  <label className="collectible-upload-btn" title="Upload profile photo">
+                    <input type="file" accept="image/*" onChange={handleAvatarChange} hidden />
+                    <Camera size={15} />
+                    <span>{avatarUploading ? 'Saving...' : 'PFP'}</span>
+                  </label>
+
+                  <div className="collectible-bottom-notch">
+                    <MapPin size={12} />
+                    <span>{city}</span>
+                  </div>
+                </div>
+
+                <div className="collectible-body">
+                  <h3>{displayName}</h3>
+                  <div className="collectible-sub">
+                    <span className="collectible-mini-dot">P</span>
+                    <span>{user?.email || 'PORTE MEMBER'}</span>
+                  </div>
+
+                  <div className="collectible-stats">
+                    <div>
+                      <small>Active Passes</small>
+                      <strong>{tickets.length}</strong>
+                    </div>
+                    <div>
+                      <small>Hosted Events</small>
+                      <strong>{dbEvents.filter((e) => e.host_id === user?.id).length}</strong>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <h3>{displayName}</h3>
-              <p>{user?.email}</p>
-              <div className="summary-pill" style={{ justifyContent: 'center', margin: '14px 0 16px' }}>
-                <MapPin size={15} color="#0972ea" />
-                <span>{city}</span>
+
+              <div className="profile-actions-row">
+                <button
+                  type="button"
+                  className="auth-magic"
+                  onClick={() => setScannerOpen(true)}
+                >
+                  <ScanLine size={16} />
+                  <span>Open Host QR Scanner</span>
+                </button>
+                <button
+                  type="button"
+                  className="auth-submit"
+                  onClick={onSignOut}
+                  style={{ background: '#0f172a' }}
+                >
+                  <LogOut size={16} />
+                  <span>Log out</span>
+                </button>
               </div>
-              <button
-                type="button"
-                className="auth-magic"
-                style={{ marginBottom: 10 }}
-                onClick={() => setScannerOpen(true)}
-              >
-                <ScanLine size={16} />
-                <span>Open Host QR Scanner</span>
-              </button>
-              <button type="button" className="auth-submit" onClick={onSignOut} style={{ background: '#0f172a' }}>
-                <LogOut size={16} />
-                <span>Log out</span>
-              </button>
             </div>
           </div>
         )}
@@ -873,9 +956,24 @@ export default function HomeFeed({ user, onSignOut }) {
               {selectedEvent.category} · Free Entry
             </span>
             <h3 style={{ margin: '0 0 6px', fontSize: '1.3rem' }}>{selectedEvent.title}</h3>
-            <p style={{ margin: '0 0 14px', color: '#475569', fontSize: '0.88rem', lineHeight: 1.5 }}>
+            <p style={{ margin: '0 0 12px', color: '#475569', fontSize: '0.88rem', lineHeight: 1.5 }}>
               {selectedEvent.description}
             </p>
+
+            {selectedEvent.long_description && (
+              <p className="sheet-long-desc">{selectedEvent.long_description}</p>
+            )}
+
+            {getYoutubeEmbedUrl(selectedEvent.youtube_url) && (
+              <div className="sheet-yt-wrap">
+                <iframe
+                  src={getYoutubeEmbedUrl(selectedEvent.youtube_url)}
+                  title={`${selectedEvent.title} video`}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            )}
 
             <div className="sheet-meta">
               <div>
