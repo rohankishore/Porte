@@ -641,44 +641,6 @@ export default function HomeFeed({ user, onSignOut }) {
                 })}
               </div>
             )}
-
-            {/* Full-screen Expanded Ticket Modal */}
-            {expandedTicketId && (() => {
-              const activeTicket = tickets.find((t) => t.id === expandedTicketId)
-              if (!activeTicket) return null
-              const ev = allEvents.find((e) => e.id === activeTicket.event_id)
-              return (
-                <div
-                  className="ticket-fullscreen-backdrop"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label="Full screen ticket"
-                >
-                  <div className="ticket-fullscreen-bar">
-                    <button
-                      type="button"
-                      className="icon-circle-btn"
-                      onClick={() => setExpandedTicketId(null)}
-                      aria-label="Close full screen ticket"
-                    >
-                      <X size={18} />
-                    </button>
-                    <span>Your Pass</span>
-                    <div style={{ width: 38 }} />
-                  </div>
-
-                  <div className="ticket-fullscreen-body">
-                    <TicketCard
-                      ticket={activeTicket}
-                      event={ev}
-                      holderName={displayName}
-                      isPrinting={printingTicketId === activeTicket.id}
-                      onSimulateTear={handleSimulateTear}
-                    />
-                  </div>
-                </div>
-              )
-            })()}
           </div>
         )}
 
@@ -1052,6 +1014,44 @@ export default function HomeFeed({ user, onSignOut }) {
         localTickets={tickets}
         onLocalCheckIn={handleLocalCheckIn}
       />
+
+      {/* Full-screen Expanded Ticket Modal (top-level so position:fixed is never clipped) */}
+      {expandedTicketId && (() => {
+        const activeTicket = tickets.find((t) => t.id === expandedTicketId)
+        if (!activeTicket) return null
+        const ev = allEvents.find((e) => e.id === activeTicket.event_id)
+        return (
+          <div
+            className="ticket-fullscreen-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Full screen ticket"
+          >
+            <div className="ticket-fullscreen-bar">
+              <button
+                type="button"
+                className="icon-circle-btn"
+                onClick={() => setExpandedTicketId(null)}
+                aria-label="Close full screen ticket"
+              >
+                <X size={18} />
+              </button>
+              <span>Your Pass</span>
+              <div style={{ width: 38 }} />
+            </div>
+
+            <div className="ticket-fullscreen-body">
+              <TicketCard
+                ticket={activeTicket}
+                event={ev}
+                holderName={displayName}
+                isPrinting={printingTicketId === activeTicket.id}
+                onSimulateTear={handleSimulateTear}
+              />
+            </div>
+          </div>
+        )
+      })()}
     </div>
   )
 }
